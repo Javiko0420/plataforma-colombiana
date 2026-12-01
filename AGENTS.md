@@ -18,7 +18,8 @@ rules. Use this file for repository-specific facts; communicate in Spanish.
 
 - Use npm and preserve `package-lock.json`; no alternate package managers.
 - Preserve Next.js App Router, React, strict TypeScript, Tailwind and Prisma.
-- Node must satisfy `package.json` (`>=20.9.0`). Do not invent a pinned version.
+- Node is pinned to `24.x` in `package.json` `engines` (Vercel builds with it;
+  an open range makes Vercel pick the newest major). Change it deliberately.
 - Reuse existing dependencies. Do not perform unrelated upgrades.
 
 ## 3. Code locations
