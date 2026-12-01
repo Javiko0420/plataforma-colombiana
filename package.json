@@ -76,6 +76,7 @@
     "nodemailer": "$nodemailer",
     "postcss": "^8.5.25",
     "sharp": "^0.35.5",
-    "deepmerge-ts": "^8.0.2"
+    "deepmerge-ts": "^8.0.2",
+    "effect": "^3.22.5"
   }
 }
