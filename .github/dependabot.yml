@@ -28,6 +28,11 @@ updates:
       # npm falla con ERESOLVE (#73). Se retoma junto con la migración a Next 16.
       - dependency-name: "next-cloudinary"
         update-types: ["version-update:semver-major"]
+      # @testing-library/jest-dom 8 exige vitest >=5 <6 (peer) y el proyecto
+      # sigue en vitest 4: npm falla con ERESOLVE (#88). Se retoma junto con
+      # la migración a vitest 5.
+      - dependency-name: "@testing-library/jest-dom"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "chore(deps)"
 
