@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { User, Camera, Save, ArrowLeft, Trash2, AlertTriangle } from "lucide-react";
 import { CldUploadWidget } from "next-cloudinary";
+import { SIGNED_UPLOAD_PRESET, UPLOAD_SIGNATURE_ENDPOINT } from "@/lib/cloudinary-config";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/lh/Button";
@@ -121,7 +122,8 @@ export default function EditProfilePage() {
                   onSuccess={(result: any) => {
                     form.setValue("image", result.info.secure_url, { shouldValidate: true });
                   }}
-                  uploadPreset="latinterritory_uploads"
+                  signatureEndpoint={UPLOAD_SIGNATURE_ENDPOINT}
+                  uploadPreset={SIGNED_UPLOAD_PRESET}
                   options={{
                     maxFiles: 1,
                     maxFileSize: 2000000,

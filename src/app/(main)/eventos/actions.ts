@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { EVENT_CATEGORIES, isValidCategory } from '@/lib/constants/categories'
+import { IMAGE_URL_ERROR, isOptionalImageUrlAllowed } from '@/lib/cloudinary'
 
 const URL_SHORTENER_REGEX = /(https?:\/\/)?(bit\.ly|tinyurl\.com|cutt\.ly|t\.co|goo\.gl|ow\.ly|is\.gd|buff\.ly|shorte\.st)\//i
 
@@ -73,6 +74,10 @@ export async function createEvent(data: {
     return { success: false, error: 'Categoría inválida.' }
   }
 
+  if (!isOptionalImageUrlAllowed(data.imageUrl, [])) {
+    return { success: false, error: IMAGE_URL_ERROR }
+  }
+
   try {
     const event = await prisma.event.create({
       data: {
@@ -130,6 +135,10 @@ export async function updateEvent(
     }
 
     assertOwnerOrAdmin(existingEvent.userId, session.user.id, userRole)
+
+    if (!isOptionalImageUrlAllowed(data.imageUrl, [existingEvent.imageUrl])) {
+      return { success: false, error: IMAGE_URL_ERROR }
+    }
 
     const updatedEvent = await prisma.event.update({
       where: { id: eventId },

@@ -18,6 +18,7 @@ import { logger } from '@/lib/logger';
 import { handleApiError } from '@/lib/error-handler';
 import { validateNicknameInput } from '@/lib/validations';
 import { z } from 'zod';
+import { IMAGE_URL_ERROR, isOptionalImageUrlAllowed } from '@/lib/cloudinary';
 
 // Función auxiliar para calcular edad
 function calculateAge(birthDate: Date): number {
@@ -110,6 +111,11 @@ export async function PUT(request: NextRequest) {
 
     const body = await request.json();
     const validatedData = userUpdateSchema.parse(body);
+
+    const current = await prisma.user.findUnique({ where: { id: userId }, select: { image: true } });
+    if (!isOptionalImageUrlAllowed(validatedData.image, [current?.image])) {
+      return NextResponse.json({ error: IMAGE_URL_ERROR }, { status: 400 });
+    }
 
     // Convertir string de fecha a objeto Date para Prisma
     const dob = validatedData.dateOfBirth ? new Date(validatedData.dateOfBirth) : null;

@@ -9,6 +9,7 @@ import { prisma } from '@/lib/prisma'
 import { logger } from '@/lib/logger'
 import { getAuthUserId } from '@/lib/get-auth-user'
 import { checkRateLimit, rateLimitHeaders } from '@/lib/rate-limit'
+import { IMAGE_URL_ERROR, isOptionalImageUrlAllowed } from '@/lib/cloudinary'
 import { EVENT_CATEGORIES, eventCategoryValues, isValidCategory } from '@/lib/constants/categories'
 
 const URL_SHORTENER_REGEX = /(https?:\/\/)?(bit\.ly|tinyurl\.com|cutt\.ly|t\.co|goo\.gl|ow\.ly|is\.gd|buff\.ly|shorte\.st)\//i
@@ -176,6 +177,11 @@ export async function POST(request: NextRequest) {
         { success: false, error: 'El enlace de tickets no puede contener acortadores de URL.' },
         { status: 400 }
       )
+    }
+
+    // Solo imágenes subidas a nuestra cuenta de Cloudinary
+    if (!isOptionalImageUrlAllowed(imageUrl, [])) {
+      return NextResponse.json({ success: false, error: IMAGE_URL_ERROR }, { status: 400 })
     }
 
     const event = await prisma.event.create({

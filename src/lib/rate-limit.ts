@@ -55,6 +55,8 @@ export const limiters = {
   translate: createLimiter(20, '1 h', 'rl:translate'),
   /** Creación de contenido (empleos, eventos, posts): 10 / hora por usuario. */
   content: createLimiter(10, '1 h', 'rl:content'),
+  /** Firmas de subida a Cloudinary (almacenamiento = dinero): 30 / hora por usuario. */
+  upload: createLimiter(30, '1 h', 'rl:upload'),
 }
 
 export type LimiterName = keyof typeof limiters

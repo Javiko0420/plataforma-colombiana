@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { CldUploadWidget } from 'next-cloudinary'
+import { SIGNED_UPLOAD_PRESET, UPLOAD_SIGNATURE_ENDPOINT } from '@/lib/cloudinary-config'
 import Image from 'next/image'
 import { AlertCircle, ImagePlus, Trash } from 'lucide-react'
 import { createEvent, updateEvent } from '@/app/(main)/eventos/actions'
@@ -210,9 +211,11 @@ export default function EventForm({
               onSuccess={(result: any) => {
                 setImageUrl(result.info.secure_url)
               }}
-              uploadPreset="latinterritory_uploads"
+              signatureEndpoint={UPLOAD_SIGNATURE_ENDPOINT}
+              uploadPreset={SIGNED_UPLOAD_PRESET}
               options={{
                 cloudName: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
+                folder: 'events',
                 maxFiles: 1,
                 maxFileSize: 2000000,
                 sources: ['local', 'url', 'camera'],
