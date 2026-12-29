@@ -18,8 +18,14 @@ export type { UploadFolder } from '@/lib/cloudinary-config'
 
 export const IMAGE_URL_ERROR = 'La imagen debe subirse desde la aplicación'
 
-/** Maximum distance between the signed timestamp and the server clock. */
-const MAX_TIMESTAMP_SKEW_SECONDS = 600
+/** Oldest timestamp we sign, relative to the server clock. */
+const MAX_TIMESTAMP_AGE_SECONDS = 600
+
+/**
+ * Tolerance for client clocks running ahead. Kept short because Cloudinary
+ * counts signature validity from the timestamp: a future one extends it.
+ */
+const MAX_TIMESTAMP_FUTURE_SECONDS = 30
 
 const ALLOWED_KEYS = new Set(['timestamp', 'upload_preset', 'folder', 'source'])
 
@@ -55,7 +61,8 @@ export function validateParamsToSign(input: unknown, nowSeconds: number): Params
 
   const timestamp = parseTimestamp(input.timestamp)
   if (timestamp === null) return { ok: false, error: 'Invalid timestamp' }
-  if (Math.abs(nowSeconds - timestamp) > MAX_TIMESTAMP_SKEW_SECONDS) {
+  const ageSeconds = nowSeconds - timestamp
+  if (ageSeconds > MAX_TIMESTAMP_AGE_SECONDS || ageSeconds < -MAX_TIMESTAMP_FUTURE_SECONDS) {
     return { ok: false, error: 'Timestamp out of range' }
   }
 

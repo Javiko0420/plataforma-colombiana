@@ -87,7 +87,8 @@ perfiles de otros dominios, y el abuso queda limitado a almacenamiento.
   - `upload_preset` debe ser exactamente el preset firmado.
   - `folder`, si viene, debe estar en la lista de carpetas.
   - `source`, si viene, solo `uw` (el widget).
-  - `timestamp`: entero en segundos, a menos de 10 minutos de `now`.
+  - `timestamp`: entero en segundos, hasta 10 minutos anterior a `now` y
+    como máximo 30 segundos posterior.
 
 ### `POST /api/uploads/sign`
 

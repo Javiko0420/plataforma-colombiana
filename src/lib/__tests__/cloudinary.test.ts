@@ -83,11 +83,14 @@ describe('validateParamsToSign', () => {
     expect(validateParamsToSign({ ...valid, timestamp: NOW + 0.5 }, NOW).ok).toBe(false)
   })
 
-  it('accepts timestamps up to 600 seconds away and rejects 601', () => {
+  it('accepts timestamps up to 600 seconds old and rejects 601', () => {
     expect(validateParamsToSign({ ...valid, timestamp: NOW - 600 }, NOW).ok).toBe(true)
-    expect(validateParamsToSign({ ...valid, timestamp: NOW + 600 }, NOW).ok).toBe(true)
     expect(validateParamsToSign({ ...valid, timestamp: NOW - 601 }, NOW).ok).toBe(false)
-    expect(validateParamsToSign({ ...valid, timestamp: NOW + 601 }, NOW).ok).toBe(false)
+  })
+
+  it('tolerates 30 seconds of client clock drift ahead and rejects 31', () => {
+    expect(validateParamsToSign({ ...valid, timestamp: NOW + 30 }, NOW).ok).toBe(true)
+    expect(validateParamsToSign({ ...valid, timestamp: NOW + 31 }, NOW).ok).toBe(false)
   })
 
   it('rejects non-object inputs', () => {
