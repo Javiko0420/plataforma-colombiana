@@ -2,6 +2,8 @@ import path from 'node:path'
 import { defineConfig, configDefaults } from 'vitest/config'
 
 export default defineConfig({
+  // tsconfig keeps JSX for Next.js; tests that render components need it compiled.
+  oxc: { jsx: { runtime: 'automatic' } },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

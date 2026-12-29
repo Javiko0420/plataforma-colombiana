@@ -1,9 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { format } from 'date-fns'
-import { es } from 'date-fns/locale'
 import { EVENT_CATEGORIES, categoryLabel } from '@/lib/constants/categories'
+import { eventNow, formatEventDate } from '@/lib/event-time'
 import { CalendarDays, Trash2, PlusCircle, Edit, MapPin } from 'lucide-react'
 import { deleteEvent } from '@/app/(main)/eventos/actions'
 import type { Event } from '@prisma/client'
@@ -63,7 +62,7 @@ export default function UserEvents({
     )
   }
 
-  const now = new Date()
+  const now = eventNow()
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -83,7 +82,7 @@ export default function UserEvents({
               ) : (
                 <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 10px', borderRadius: 99, background: tint('var(--lh-warm)'), color: 'var(--lh-warm)', fontSize: 12, fontWeight: 600 }}>
                   <CalendarDays size={12} aria-hidden="true" />
-                  {format(new Date(evt.eventDate), "d MMM, yyyy · HH:mm", { locale: es })}
+                  {formatEventDate(evt.eventDate, "d MMM, yyyy · HH:mm")}
                 </span>
               )}
             </div>

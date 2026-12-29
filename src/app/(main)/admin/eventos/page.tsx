@@ -1,3 +1,4 @@
+import { eventNow } from '@/lib/event-time'
 import { getAdminEvents, getReportedEvents } from './actions'
 import EventsAdminTable from '@/components/admin/events-admin-table'
 import ReportedEventsTable from '@/components/admin/reported-events-table'
@@ -22,7 +23,7 @@ export default async function AdminEventosPage() {
     : []
 
   const totalEvents = events.length
-  const now = new Date()
+  const now = eventNow()
   const activeEvents = events.filter(
     (evt) => new Date(evt.eventDate) >= now
   ).length

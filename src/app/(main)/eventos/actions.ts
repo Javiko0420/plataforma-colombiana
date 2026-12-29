@@ -3,6 +3,7 @@
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { parseEventDate } from '@/lib/event-time'
 import { revalidatePath } from 'next/cache'
 import { EVENT_CATEGORIES, isValidCategory } from '@/lib/constants/categories'
 import { IMAGE_URL_ERROR, isOptionalImageUrlAllowed } from '@/lib/cloudinary'
@@ -85,7 +86,7 @@ export async function createEvent(data: {
         title: data.title,
         description: data.description,
         category: data.category,
-        eventDate: new Date(data.eventDate),
+        eventDate: parseEventDate(data.eventDate),
         location: data.location,
         imageUrl: data.imageUrl ?? null,
         ticketLink: data.ticketLink ?? null,
@@ -142,7 +143,7 @@ export async function updateEvent(
       where: { id: eventId },
       data: {
         ...data,
-        eventDate: data.eventDate ? new Date(data.eventDate) : undefined,
+        eventDate: data.eventDate ? parseEventDate(data.eventDate) : undefined,
       },
     })
 

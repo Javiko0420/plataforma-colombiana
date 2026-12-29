@@ -14,6 +14,7 @@
 import { unstable_cache } from 'next/cache'
 import type { BusinessPlan } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { eventNow } from '@/lib/event-time'
 import { getTrendingThreads } from '@/lib/forum'
 
 /* ─── Negocios destacados (espejo de /api/businesses/featured) ─── */
@@ -182,7 +183,7 @@ const toHomeEvent = (event: RawHomeEvent): HomeEvent => ({
 export const getHomeEvents = unstable_cache(
   async (): Promise<HomeEvent[]> => {
     const limit = 3
-    const upcomingWhere = { eventDate: { gte: new Date() }, isHidden: false } as const
+    const upcomingWhere = { eventDate: { gte: eventNow() }, isHidden: false } as const
 
     try {
       const paidSlots = await prisma.event.findMany({

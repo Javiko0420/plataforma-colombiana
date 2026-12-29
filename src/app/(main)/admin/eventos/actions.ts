@@ -2,6 +2,7 @@
 
 import { getAuthorizedAdminSession } from '@/lib/admin-auth'
 import { prisma } from '@/lib/prisma'
+import { parseEventDate } from '@/lib/event-time'
 import { revalidatePath } from 'next/cache'
 import { IMAGE_URL_ERROR, isOptionalImageUrlAllowed } from '@/lib/cloudinary'
 import { EVENT_UPDATE_ERROR, eventUpdateSchema, type EventUpdateInput } from '@/lib/validations/event'
@@ -77,7 +78,7 @@ export async function adminUpdateEvent(
       where: { id: eventId },
       data: {
         ...data,
-        eventDate: data.eventDate ? new Date(data.eventDate) : undefined,
+        eventDate: data.eventDate ? parseEventDate(data.eventDate) : undefined,
       },
     })
 
