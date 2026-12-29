@@ -38,6 +38,18 @@ export async function getAdminJobOffers() {
             email: true,
           },
         },
+        reports: {
+          where: { status: 'PENDING' },
+          orderBy: { createdAt: 'desc' },
+          take: 20,
+          select: {
+            id: true,
+            reason: true,
+            details: true,
+            createdAt: true,
+            reporter: { select: { name: true, email: true } },
+          },
+        },
       },
     })
 
@@ -61,21 +73,26 @@ export async function adminDeleteJobOffer(jobId: string) {
       select: { title: true, deletedAt: true },
     })
 
-    await prisma.jobOffer.update({
-      where: { id: jobId },
-      data: { deletedAt: new Date() },
-    })
-
-    await prisma.auditLog.create({
-      data: {
-        action: 'JOB_OFFER_DELETE',
-        resource: 'JobOffer',
-        resourceId: jobId,
-        userId: session.user.id,
-        oldValues: { deletedAt: previous?.deletedAt },
-        newValues: { deletedAt: new Date().toISOString() },
-      },
-    })
+    await prisma.$transaction([
+      prisma.jobOffer.update({
+        where: { id: jobId },
+        data: { deletedAt: new Date() },
+      }),
+      prisma.report.updateMany({
+        where: { jobOfferId: jobId, status: 'PENDING' },
+        data: { status: 'RESOLVED', reviewedBy: session.user.id },
+      }),
+      prisma.auditLog.create({
+        data: {
+          action: 'JOB_OFFER_DELETE',
+          resource: 'JobOffer',
+          resourceId: jobId,
+          userId: session.user.id,
+          oldValues: { deletedAt: previous?.deletedAt },
+          newValues: { deletedAt: new Date().toISOString() },
+        },
+      }),
+    ])
 
     revalidatePath('/admin/empleos')
     return { success: true }
@@ -85,7 +102,7 @@ export async function adminDeleteJobOffer(jobId: string) {
   }
 }
 
-/** Reinicia el contador de reportes (falso positivo confirmado) */
+/** Descarta los reportes pendientes y reinicia el contador (falso positivo) */
 export async function clearJobReports(jobId: string) {
   const session = await verifyAdmin()
 
@@ -95,21 +112,26 @@ export async function clearJobReports(jobId: string) {
       select: { reportCount: true },
     })
 
-    await prisma.jobOffer.update({
-      where: { id: jobId },
-      data: { reportCount: 0 },
-    })
-
-    await prisma.auditLog.create({
-      data: {
-        action: 'JOB_OFFER_REPORTS_CLEARED',
-        resource: 'JobOffer',
-        resourceId: jobId,
-        userId: session.user.id,
-        oldValues: { reportCount: previous?.reportCount },
-        newValues: { reportCount: 0 },
-      },
-    })
+    await prisma.$transaction([
+      prisma.jobOffer.update({
+        where: { id: jobId },
+        data: { reportCount: 0 },
+      }),
+      prisma.report.updateMany({
+        where: { jobOfferId: jobId, status: 'PENDING' },
+        data: { status: 'DISMISSED', reviewedBy: session.user.id },
+      }),
+      prisma.auditLog.create({
+        data: {
+          action: 'JOB_OFFER_REPORTS_CLEARED',
+          resource: 'JobOffer',
+          resourceId: jobId,
+          userId: session.user.id,
+          oldValues: { reportCount: previous?.reportCount },
+          newValues: { reportCount: 0 },
+        },
+      }),
+    ])
 
     revalidatePath('/admin/empleos')
     return { success: true }

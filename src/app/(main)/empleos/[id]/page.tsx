@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     openGraph: {
       title: pageTitle,
       description: shortDescription,
-      url: `https://tudominio.com/empleos/${job.id}`,
+      url: `https://www.latinterritory.com/empleos/${job.id}`,
       siteName: 'Latin Territory',
       locale: 'es_ES',
       type: 'website',

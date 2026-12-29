@@ -260,15 +260,18 @@ model Report {
   reviewId   String?
   businessId String?
   eventId    String?
+  jobOfferId String?
   comment    ForumComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
   post       ForumPost?    @relation(fields: [postId], references: [id], onDelete: Cascade)
   review     Review?       @relation(fields: [reviewId], references: [id], onDelete: Cascade)
   business   Business?     @relation(fields: [businessId], references: [id], onDelete: Cascade)
   event      Event?        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  jobOffer   JobOffer?     @relation(fields: [jobOfferId], references: [id], onDelete: Cascade)
   reporter   User          @relation(fields: [reporterId], references: [id], onDelete: Cascade)
 
   @@unique([reviewId, reporterId])
   @@unique([eventId, reporterId]) // Un usuario solo puede reportar un evento una vez
+  @@unique([jobOfferId, reporterId]) // Un usuario solo puede reportar una oferta una vez
   @@index([status])
   @@index([reporterId])
   @@index([postId])
@@ -276,6 +279,7 @@ model Report {
   @@index([reviewId])
   @@index([businessId])
   @@index([eventId])
+  @@index([jobOfferId])
   @@index([createdAt])
 }
 
@@ -462,6 +466,7 @@ model JobOffer {
   // Relación con el usuario autor
   userId       String
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reports      Report[]
 
   @@index([expiresAt])
   @@index([deletedAt])

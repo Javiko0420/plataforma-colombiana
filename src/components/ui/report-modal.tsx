@@ -13,11 +13,17 @@ const REPORT_REASONS = [
   { value: 'OTHER', label: 'Otro motivo' },
 ]
 
+const JOB_REPORT_REASONS = REPORT_REASONS.map((r) =>
+  r.value === 'MISINFORMATION' ? { ...r, label: 'Posible estafa o información falsa' } : r,
+)
+
 interface ReportModalProps {
   isOpen: boolean
   onClose: () => void
   targetId: string
-  targetType: 'business' | 'review' | 'post' | 'comment'
+  targetType: 'business' | 'review' | 'post' | 'comment' | 'job'
+  /** Called after the report is stored and the modal closes. */
+  onSuccess?: () => void
 }
 
 export function ReportModal({
@@ -25,11 +31,14 @@ export function ReportModal({
   onClose,
   targetId,
   targetType,
+  onSuccess,
 }: ReportModalProps) {
   const [reason, setReason] = useState<string>('')
   const [details, setDetails] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const isJob = targetType === 'job'
+  const reasons = isJob ? JOB_REPORT_REASONS : REPORT_REASONS
 
   const handleSubmit = async () => {
     if (!reason) return
@@ -43,6 +52,7 @@ export function ReportModal({
         review: `/api/reviews/${targetId}/report`,
         post: `/api/posts/${targetId}/report`,
         comment: `/api/comments/${targetId}/report`,
+        job: `/api/jobs/${targetId}/report`,
       }
 
       const res = await fetch(endpointMap[targetType], {
@@ -52,6 +62,11 @@ export function ReportModal({
       })
 
       if (!res.ok) {
+        if (isJob) {
+          const data = (await res.json().catch(() => null)) as { error?: string } | null
+          setError(data?.error ?? 'No pudimos enviar tu reporte. Intenta nuevamente.')
+          return
+        }
         if (res.status === 409) {
           setError('Ya reportaste este contenido anteriormente. Nuestro equipo lo revisará pronto.')
           return
@@ -62,6 +77,7 @@ export function ReportModal({
       setReason('')
       setDetails('')
       onClose()
+      onSuccess?.()
     } catch {
       setError('No pudimos enviar tu reporte. Intenta nuevamente.')
     } finally {
@@ -80,15 +96,19 @@ export function ReportModal({
     <AccessibleModal
       isOpen={isOpen}
       onClose={handleClose}
-      title="Reportar contenido"
-      description="Ayúdanos a mantener la comunidad segura. Este reporte es anónimo."
+      title={isJob ? 'Reportar oferta de empleo' : 'Reportar contenido'}
+      description={
+        isJob
+          ? 'Nuestro equipo revisará el anuncio. No le diremos al anunciante quién lo reportó.'
+          : 'Ayúdanos a mantener la comunidad segura. Este reporte es anónimo.'
+      }
       size="sm"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div>
           <label className="lh-label">¿Cuál es el problema?</label>
           <div style={{ display: 'grid', gap: 8 }}>
-            {REPORT_REASONS.map((r) => {
+            {reasons.map((r) => {
               const active = reason === r.value
               return (
                 <div
@@ -119,9 +139,9 @@ export function ReportModal({
           </div>
         </div>
 
-        {reason === 'OTHER' && (
+        {(reason === 'OTHER' || (isJob && reason)) && (
           <div>
-            <label htmlFor="report-details" className="lh-label">Describe el problema</label>
+            <label htmlFor="report-details" className="lh-label">{isJob ? 'Detalles (opcional)' : 'Describe el problema'}</label>
             <textarea
               id="report-details"
               className="lh-input"

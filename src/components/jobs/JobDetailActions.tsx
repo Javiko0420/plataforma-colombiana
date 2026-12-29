@@ -1,9 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { Share2, AlertTriangle, Mail, Phone, ExternalLink, CheckCircle2, Clock } from 'lucide-react';
 import { Button } from '@/components/lh/Button';
 import { useDialog } from '@/components/providers/dialog-provider';
+import { ReportModal } from '@/components/ui/report-modal';
 
 interface JobDetailActionsProps {
   job: {
@@ -21,6 +24,9 @@ const tint = (v: string) => `color-mix(in oklch, ${v} 14%, transparent)`;
 export default function JobDetailActions({ job }: JobDetailActionsProps) {
   const { confirm, notify } = useDialog();
   const [isContactRevealed, setIsContactRevealed] = useState(false);
+  const [isReportOpen, setIsReportOpen] = useState(false);
+  const { status } = useSession();
+  const router = useRouter();
   const [copySuccess, setCopySuccess] = useState(false);
 
   const today = new Date();
@@ -47,14 +53,16 @@ export default function JobDetailActions({ job }: JobDetailActionsProps) {
   };
 
   const handleReport = async () => {
-    const confirmed = await confirm({
-      title: '¿Reportar este anuncio?',
-      description: 'Indica que el contenido es inapropiado o fraudulento.',
-      confirmLabel: 'Reportar',
-    });
-    if (confirmed) {
-      await notify({ title: 'Gracias', description: 'Nuestro equipo revisará esta publicación en breve.', tone: 'success' });
+    if (status !== 'unauthenticated') {
+      setIsReportOpen(true);
+      return;
     }
+    const goToSignIn = await confirm({
+      title: 'Inicia sesión para reportar',
+      description: 'Necesitas una cuenta para reportar un anuncio.',
+      confirmLabel: 'Iniciar sesión',
+    });
+    if (goToSignIn) router.push(`/auth/signin?callbackUrl=${encodeURIComponent(`/empleos/${job.id}`)}`);
   };
 
   const contactRow: React.CSSProperties = {
@@ -133,6 +141,14 @@ export default function JobDetailActions({ job }: JobDetailActionsProps) {
           Reportar anuncio sospechoso
         </button>
       </div>
+
+      <ReportModal
+        isOpen={isReportOpen}
+        onClose={() => setIsReportOpen(false)}
+        targetId={job.id}
+        targetType="job"
+        onSuccess={() => void notify({ title: 'Reporte enviado', description: 'Gracias. Nuestro equipo revisará este anuncio.', tone: 'success' })}
+      />
     </div>
   );
 }

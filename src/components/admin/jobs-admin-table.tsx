@@ -16,6 +16,15 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 
+const REASON_LABELS: Record<string, string> = {
+  SPAM: 'Spam o publicidad',
+  HARASSMENT: 'Acoso',
+  HATE_SPEECH: 'Discurso de odio',
+  INAPPROPRIATE_CONTENT: 'Contenido inapropiado',
+  MISINFORMATION: 'Posible estafa o información falsa',
+  OTHER: 'Otro motivo',
+}
+
 type AdminJobOffer = {
   id: string
   title: string
@@ -26,6 +35,13 @@ type AdminJobOffer = {
     name: string | null
     email: string | null
   }
+  reports: {
+    id: string
+    reason: string
+    details: string | null
+    createdAt: Date
+    reporter: { name: string | null; email: string | null }
+  }[]
 }
 
 export default function JobsAdminTable({ jobs }: { jobs: AdminJobOffer[] }) {
@@ -91,6 +107,22 @@ export default function JobsAdminTable({ jobs }: { jobs: AdminJobOffer[] }) {
                     </Link>
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--lh-fg3)' }}>{categoryLabel(JOB_CATEGORIES, job.category)}</div>
+                  {job.reports.length > 0 && (
+                    <details style={{ marginTop: 6, fontSize: 12.5, color: 'var(--lh-fg2)' }}>
+                      <summary style={{ cursor: 'pointer', color: 'var(--lh-terra)', fontWeight: 600 }}>Ver motivos</summary>
+                      <ul style={{ margin: '6px 0 0', paddingLeft: 16, listStyle: 'disc', maxWidth: 340, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                        {job.reports.map((report) => (
+                          <li key={report.id} style={{ marginBottom: 6 }}>
+                            <strong>{REASON_LABELS[report.reason] ?? report.reason}</strong>
+                            {report.details && <> — {report.details}</>}
+                            <div style={{ color: 'var(--lh-fg3)' }}>
+                              {report.reporter.name || report.reporter.email || 'Sin nombre'} · {new Date(report.createdAt).toLocaleDateString('es-ES')}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
                 </td>
                 <td>
                   <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--lh-fg)' }}>{job.user.name || 'Sin nombre'}</div>
