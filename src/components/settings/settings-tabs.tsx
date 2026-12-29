@@ -10,6 +10,7 @@ import { CldUploadWidget } from "next-cloudinary";
 import { SIGNED_UPLOAD_PRESET, UPLOAD_SIGNATURE_ENDPOINT } from "@/lib/cloudinary-config";
 import Image from "next/image";
 import { Button } from "@/components/lh/Button";
+import { useDialog } from "@/components/providers/dialog-provider";
 
 // VALIDACIÓN FRONTEND (Debe coincidir con backend)
 const settingsSchema = z.object({
@@ -72,6 +73,7 @@ const comingSoon: React.CSSProperties = { padding: '5px 11px', borderRadius: 99,
 export default function SettingsTabs() {
   const { data: session, update } = useSession();
   const [activeTab, setActiveTab] = useState("general");
+  const { notify } = useDialog();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [showPasswordForm, setShowPasswordForm] = useState(false);
@@ -179,10 +181,10 @@ export default function SettingsTabs() {
         },
       });
 
-      alert("Perfil actualizado correctamente ✅");
+      await notify({ title: "Perfil actualizado", tone: "success" });
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : "Error desconocido";
-      alert(errorMessage);
+      await notify({ title: "No se pudo actualizar tu perfil", description: errorMessage });
     } finally {
       setIsSubmitting(false);
     }

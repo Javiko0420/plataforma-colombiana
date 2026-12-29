@@ -6,6 +6,7 @@ import { updateUserRole, toggleUserBan } from '@/app/(main)/admin/usuarios/actio
 import { UserRole } from '@prisma/client'
 import Image from 'next/image'
 import { Button } from '@/components/lh/Button'
+import { useDialog } from '@/components/providers/dialog-provider'
 
 interface UsersTableProps {
   users: {
@@ -32,6 +33,7 @@ const chip = (color: string): React.CSSProperties => ({
 export function UsersTable({ users, totalPages, currentPage, currentUserId }: UsersTableProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { confirm, notify } = useDialog()
   const [loadingId, setLoadingId] = useState<string | null>(null)
 
   const handleSearch = (term: string) => {
@@ -43,19 +45,28 @@ export function UsersTable({ users, totalPages, currentPage, currentUserId }: Us
   }
 
   const handleRoleChange = async (userId: string, newRole: string) => {
-    if (!confirm(`¿Estás seguro de cambiar el rol de este usuario a ${newRole}? Esto cambiará sus permisos inmediatamente.`)) return
+    const confirmed = await confirm({
+      title: `¿Cambiar el rol a ${newRole}?`,
+      description: 'Los permisos de este usuario cambiarán de inmediato.',
+      confirmLabel: 'Cambiar rol',
+    })
+    if (!confirmed) return
     setLoadingId(userId)
     const res = await updateUserRole(userId, newRole as UserRole)
-    if (!res.success && res.error) alert(res.error)
+    if (!res.success && res.error) await notify({ title: 'No se pudo completar la acción', description: res.error })
     setLoadingId(null)
   }
 
   const handleBanToggle = async (userId: string, isBanned: boolean) => {
-    const action = isBanned ? 'desbloquear' : 'BLOQUEAR'
-    if (!confirm(`¿Estás seguro de ${action} a este usuario? ${!isBanned ? 'No podrá iniciar sesión.' : ''}`)) return
+    const confirmed = await confirm(
+      isBanned
+        ? { title: '¿Desbloquear a este usuario?', description: 'Podrá volver a iniciar sesión.', confirmLabel: 'Desbloquear' }
+        : { title: '¿Bloquear a este usuario?', description: 'No podrá iniciar sesión.', confirmLabel: 'Bloquear', tone: 'danger' },
+    )
+    if (!confirmed) return
     setLoadingId(userId)
     const res = await toggleUserBan(userId, isBanned)
-    if (!res.success && res.error) alert(res.error)
+    if (!res.success && res.error) await notify({ title: 'No se pudo completar la acción', description: res.error })
     setLoadingId(null)
   }
 

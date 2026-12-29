@@ -12,6 +12,7 @@ import { SIGNED_UPLOAD_PRESET, UPLOAD_SIGNATURE_ENDPOINT } from "@/lib/cloudinar
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/lh/Button";
+import { useDialog } from "@/components/providers/dialog-provider";
 
 const formSchema = z.object({
   name: z.string().min(2, "Nombre requerido"),
@@ -24,6 +25,7 @@ type FormValues = z.infer<typeof formSchema>;
 export default function EditProfilePage() {
   const { data: session, update } = useSession();
   const router = useRouter();
+  const { confirm, notify } = useDialog();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<FormValues>({
@@ -43,10 +45,20 @@ export default function EditProfilePage() {
   }, [session, form]);
 
   const handleDeleteAccount = async () => {
-    const confirm1 = window.confirm("⚠️ ¿Estás seguro de que quieres eliminar tu cuenta permanentemente?");
+    const confirm1 = await confirm({
+      title: "¿Eliminar tu cuenta?",
+      description: "Tu cuenta se eliminará de forma permanente.",
+      confirmLabel: "Continuar",
+      tone: "danger",
+    });
     if (!confirm1) return;
 
-    const confirm2 = window.confirm("⛔ ESTA ACCIÓN ES IRREVERSIBLE.\n\nSe borrarán todos tus negocios, fotos y reseñas. ¿Estás absolutamente seguro?");
+    const confirm2 = await confirm({
+      title: "Esta acción es irreversible",
+      description: "Se borrarán todos tus negocios, fotos y reseñas. ¿Quieres eliminar tu cuenta definitivamente?",
+      confirmLabel: "Eliminar mi cuenta",
+      tone: "danger",
+    });
     if (!confirm2) return;
 
     setIsSubmitting(true);
@@ -55,7 +67,7 @@ export default function EditProfilePage() {
       if (!res.ok) throw new Error("Error al eliminar cuenta");
       await signOut({ callbackUrl: "/" });
     } catch {
-      alert("Hubo un error al intentar eliminar tu cuenta.");
+      await notify({ title: "No se pudo eliminar tu cuenta", description: "Inténtalo de nuevo en unos minutos." });
       setIsSubmitting(false);
     }
   };
@@ -79,7 +91,7 @@ export default function EditProfilePage() {
       router.push("/perfil");
       router.refresh();
     } catch {
-      alert("Hubo un error al guardar tu perfil.");
+      await notify({ title: "No se pudo guardar tu perfil", description: "Inténtalo de nuevo en unos minutos." });
     } finally {
       setIsSubmitting(false);
     }

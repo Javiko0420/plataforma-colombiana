@@ -6,6 +6,7 @@ import {
   clearJobReports,
 } from '@/app/(main)/admin/empleos/actions'
 import { JOB_CATEGORIES, categoryLabel } from '@/lib/constants/categories'
+import { useDialog } from '@/components/providers/dialog-provider'
 import {
   Trash2,
   ShieldCheck,
@@ -28,21 +29,33 @@ type AdminJobOffer = {
 }
 
 export default function JobsAdminTable({ jobs }: { jobs: AdminJobOffer[] }) {
+  const { confirm, notify } = useDialog()
   const [loadingActionId, setLoadingActionId] = useState<string | null>(null)
 
   const handleDelete = async (jobId: string, title: string) => {
-    if (!window.confirm(`¿Estás seguro de que deseas ELIMINAR la oferta: "${title}"?\nEsta acción retirará el anuncio inmediatamente.`)) return
+    const confirmed = await confirm({
+      title: `¿Eliminar la oferta "${title}"?`,
+      description: 'El anuncio se retirará de inmediato.',
+      confirmLabel: 'Eliminar oferta',
+      tone: 'danger',
+    })
+    if (!confirmed) return
     setLoadingActionId(`delete-${jobId}`)
     const res = await adminDeleteJobOffer(jobId)
-    if (res?.error) alert(res.error)
+    if (res?.error) await notify({ title: 'No se pudo completar la acción', description: res.error })
     setLoadingActionId(null)
   }
 
   const handleClearReports = async (jobId: string) => {
-    if (!window.confirm('¿Confirmas que esta oferta es segura y deseas limpiar sus reportes?')) return
+    const confirmed = await confirm({
+      title: '¿Marcar esta oferta como segura?',
+      description: 'Se descartarán sus reportes.',
+      confirmLabel: 'Descartar reportes',
+    })
+    if (!confirmed) return
     setLoadingActionId(`clear-${jobId}`)
     const res = await clearJobReports(jobId)
-    if (res?.error) alert(res.error)
+    if (res?.error) await notify({ title: 'No se pudo completar la acción', description: res.error })
     setLoadingActionId(null)
   }
 

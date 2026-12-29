@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import './globals.css';
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { LanguageProvider } from "@/components/providers/language-provider";
+import { DialogProvider } from "@/components/providers/dialog-provider";
 import { AudioProvider } from "@/components/providers/audio-provider";
 import { SessionProvider } from "@/components/providers/session-provider";
 import { AppDownloadBanner } from "@/components/AppDownloadBanner";
@@ -56,7 +57,7 @@ export default async function RootLayout({
           >
             <LanguageProvider>
               <AudioProvider>
-                {children}
+                <DialogProvider>{children}</DialogProvider>
               </AudioProvider>
               <AppDownloadBanner />
             </LanguageProvider>

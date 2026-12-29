@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, ReactNode, useEffect, useRef } from 'react'
+import { Fragment, ReactNode, RefObject, useEffect, useRef } from 'react'
 import { Dialog, Transition } from '@headlessui/react'
 import { XMarkIcon } from '@heroicons/react/24/outline'
 import { FocusManagement, ScreenReader } from '@/lib/accessibility'
@@ -14,6 +14,10 @@ interface AccessibleModalProps {
   size?: 'sm' | 'md' | 'lg' | 'xl'
   closeOnOverlayClick?: boolean
   showCloseButton?: boolean
+  /** Decorative icon shown before the title. */
+  icon?: ReactNode
+  /** Element focused on open; defaults to the panel. */
+  initialFocusRef?: RefObject<HTMLElement | null>
 }
 
 /**
@@ -34,7 +38,9 @@ export function AccessibleModal({
   children,
   size = 'md',
   closeOnOverlayClick = true,
-  showCloseButton = true
+  showCloseButton = true,
+  icon,
+  initialFocusRef
 }: AccessibleModalProps) {
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const modalRef = useRef<HTMLDivElement>(null)
@@ -90,9 +96,9 @@ export function AccessibleModal({
     <Transition appear show={isOpen} as={Fragment}>
       <Dialog
         as="div"
-        className="relative z-50"
+        className="relative z-[110]"
         onClose={closeOnOverlayClick ? onClose : () => {}}
-        initialFocus={modalRef}
+        initialFocus={initialFocusRef ?? modalRef}
       >
         {/* Backdrop */}
         <Transition.Child
@@ -142,11 +148,12 @@ export function AccessibleModal({
                 aria-describedby={description ? "modal-description" : undefined}
               >
                 {/* Header */}
-                <div className="flex items-center justify-between mb-4">
+                <div className={`flex items-center mb-4 ${icon ? 'gap-3' : 'justify-between'}`}>
+                  {icon}
                   <Dialog.Title
                     as="h2"
                     id="modal-title"
-                    className="leading-6"
+                    className="min-w-0 leading-6 break-words"
                     style={{ fontFamily: 'var(--lh-font)', fontSize: 18, fontWeight: 600, letterSpacing: '-.015em', color: 'var(--lh-fg)' }}
                   >
                     {title}
@@ -174,7 +181,7 @@ export function AccessibleModal({
                 {description && (
                   <Dialog.Description
                     id="modal-description"
-                    className="text-sm mb-4"
+                    className="text-sm mb-4 whitespace-pre-line break-words"
                     style={{ color: 'var(--lh-fg2)' }}
                   >
                     {description}

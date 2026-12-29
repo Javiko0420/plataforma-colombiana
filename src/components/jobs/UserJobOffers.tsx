@@ -6,6 +6,7 @@ import { deleteUserJobOffer } from '@/app/actions/jobActions';
 import { JobOffer } from '@prisma/client';
 import { EmptyState } from '@/components/lh/EmptyState';
 import { Button } from '@/components/lh/Button';
+import { useDialog } from '@/components/providers/dialog-provider';
 import { JOB_CATEGORIES, categoryLabel } from '@/lib/constants/categories';
 
 const tint = (v: string) => `color-mix(in oklch, ${v} 14%, transparent)`;
@@ -17,13 +18,17 @@ export default function UserJobOffers({
   initialJobs: JobOffer[];
   onCreateClick?: () => void;
 }) {
+  const { confirm, notify } = useDialog();
   const [jobs, setJobs] = useState<JobOffer[]>(initialJobs);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
 
   const handleDelete = async (jobId: string, jobTitle: string) => {
-    const confirmed = window.confirm(
-      `¿Estás seguro de que deseas retirar la oferta "${jobTitle}"?\n\nEsta acción quitará el anuncio inmediatamente del muro público.`
-    );
+    const confirmed = await confirm({
+      title: `¿Retirar la oferta "${jobTitle}"?`,
+      description: 'El anuncio se quitará de inmediato del muro público.',
+      confirmLabel: 'Retirar oferta',
+      tone: 'danger',
+    });
 
     if (!confirmed) return;
 
@@ -32,7 +37,7 @@ export default function UserJobOffers({
     const response = await deleteUserJobOffer(jobId);
 
     if (response.error) {
-      alert(`Error: ${response.error}`);
+      await notify({ title: 'No se pudo retirar la oferta', description: response.error });
     } else {
       setJobs((prev) => prev.filter((job) => job.id !== jobId));
     }

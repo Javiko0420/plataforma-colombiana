@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { AccessibleModal } from "@/components/ui/accessible-modal";
 import { Button } from "@/components/lh/Button";
+import { useDialog } from "@/components/providers/dialog-provider";
 
 interface ReviewFormProps {
   businessId: string;
@@ -18,6 +19,7 @@ export default function ReviewForm({ businessId }: ReviewFormProps) {
   const { data: session } = useSession();
   const router = useRouter();
 
+  const { notify } = useDialog();
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
   const [comment, setComment] = useState("");
@@ -39,8 +41,8 @@ export default function ReviewForm({ businessId }: ReviewFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (rating === 0) return alert("Por favor selecciona una calificación (estrellas)");
-    if (!acceptedPolicy) return alert("Debes aceptar la política de reseñas para continuar.");
+    if (rating === 0) return notify({ title: "Falta tu calificación", description: "Selecciona de 1 a 5 estrellas para publicar la reseña.", tone: "warning" });
+    if (!acceptedPolicy) return notify({ title: "Falta aceptar la política", description: "Debes aceptar la política de reseñas para continuar.", tone: "warning" });
 
     setIsSubmitting(true);
 
@@ -58,10 +60,10 @@ export default function ReviewForm({ businessId }: ReviewFormProps) {
       setRating(0);
       setAcceptedPolicy(false);
       router.refresh();
-      alert("¡Gracias por tu opinión! ⭐");
+      await notify({ title: "¡Gracias por tu opinión!", tone: "success" });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Error al publicar";
-      alert(message);
+      await notify({ title: "No se pudo publicar tu reseña", description: message });
     } finally {
       setIsSubmitting(false);
     }
