@@ -6,6 +6,7 @@ import { Trash2, ExternalLink, CalendarDays, Edit, AlertTriangle } from 'lucide-
 import Link from 'next/link'
 import { EVENT_CATEGORIES, categoryLabel } from '@/lib/constants/categories'
 import { eventNow, formatEventDate } from '@/lib/event-time'
+import { useDialog } from '@/components/providers/dialog-provider'
 
 type AdminEvent = {
   id: string
@@ -29,13 +30,20 @@ const chip = (color: string): React.CSSProperties => ({
 })
 
 export default function EventsAdminTable({ events }: { events: AdminEvent[] }) {
+  const { confirm, notify } = useDialog()
   const [loadingActionId, setLoadingActionId] = useState<string | null>(null)
 
   const handleDelete = async (eventId: string, title: string) => {
-    if (!window.confirm(`¿Estás seguro de que deseas ELIMINAR el evento: "${title}"?\nEsta acción lo retirará inmediatamente del muro público.`)) return
+    const confirmed = await confirm({
+      title: `¿Eliminar el evento "${title}"?`,
+      description: 'Se retirará de inmediato del muro público. Esta acción no se puede deshacer.',
+      confirmLabel: 'Eliminar evento',
+      tone: 'danger',
+    })
+    if (!confirmed) return
     setLoadingActionId(`delete-${eventId}`)
     const res = await adminDeleteEvent(eventId)
-    if (!res.success) alert(res.error)
+    if (!res.success) await notify({ title: 'No se pudo eliminar el evento', description: res.error })
     setLoadingActionId(null)
   }
 

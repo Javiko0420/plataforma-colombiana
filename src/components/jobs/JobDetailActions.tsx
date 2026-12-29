@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Share2, AlertTriangle, Mail, Phone, ExternalLink, CheckCircle2, Clock } from 'lucide-react';
 import { Button } from '@/components/lh/Button';
+import { useDialog } from '@/components/providers/dialog-provider';
 
 interface JobDetailActionsProps {
   job: {
@@ -18,6 +19,7 @@ interface JobDetailActionsProps {
 const tint = (v: string) => `color-mix(in oklch, ${v} 14%, transparent)`;
 
 export default function JobDetailActions({ job }: JobDetailActionsProps) {
+  const { confirm, notify } = useDialog();
   const [isContactRevealed, setIsContactRevealed] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
 
@@ -44,12 +46,14 @@ export default function JobDetailActions({ job }: JobDetailActionsProps) {
     }
   };
 
-  const handleReport = () => {
-    const confirmed = window.confirm(
-      '¿Deseas reportar este anuncio al equipo de moderación por contenido inapropiado o fraudulento?'
-    );
+  const handleReport = async () => {
+    const confirmed = await confirm({
+      title: '¿Reportar este anuncio?',
+      description: 'Indica que el contenido es inapropiado o fraudulento.',
+      confirmLabel: 'Reportar',
+    });
     if (confirmed) {
-      alert('Gracias. Nuestro equipo revisará esta publicación en breve.');
+      await notify({ title: 'Gracias', description: 'Nuestro equipo revisará esta publicación en breve.', tone: 'success' });
     }
   };
 

@@ -11,6 +11,7 @@ import { ForumPostCard } from '@/components/ui/forum-post-card';
 import { ForumCommentCard } from '@/components/ui/forum-comment-card';
 import { ForumPostForm } from '@/components/ui/forum-post-form';
 import { ForumReportModal } from '@/components/ui/forum-report-modal';
+import { useDialog } from '@/components/providers/dialog-provider';
 import { PostWithAuthor } from '@/lib/forum';
 import { ReportReason } from '@prisma/client';
 import { MessageSquare, AlertCircle, Plus, Archive } from 'lucide-react';
@@ -57,6 +58,7 @@ export default function ForumClient({
 }: ForumClientProps) {
   const router = useRouter();
   const [posts, setPosts] = React.useState<PostWithAuthor[]>([]);
+  const { notify } = useDialog();
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [showNewPost, setShowNewPost] = React.useState(false);
@@ -114,7 +116,7 @@ export default function ForumClient({
     }
 
     if (currentUser.isBanned) {
-      alert(t.profileBanned);
+      void notify({ title: t.profileBanned, tone: 'warning' });
       return;
     }
 
@@ -221,12 +223,12 @@ export default function ForumClient({
       const data = await response.json();
 
       if (data.success) {
-        alert(t.reportSuccess);
+        void notify({ title: t.reportSuccess, tone: 'success' });
       } else {
-        alert(data.error || 'Error submitting report');
+        void notify({ title: data.error || 'Error submitting report' });
       }
     } catch (err) {
-      alert('Error submitting report');
+      void notify({ title: 'Error submitting report' });
     }
   };
 
@@ -246,10 +248,10 @@ export default function ForumClient({
       if (data.success) {
         router.refresh();
       } else {
-        alert(data.error || t.nicknameTaken);
+        void notify({ title: data.error || t.nicknameTaken });
       }
     } catch (err) {
-      alert('Error updating nickname');
+      void notify({ title: 'Error updating nickname' });
     }
   };
 

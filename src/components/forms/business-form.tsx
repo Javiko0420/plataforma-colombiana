@@ -11,6 +11,7 @@ import { Building2, MapPin } from "lucide-react";
 import ImageUpload from "@/components/ui/image-upload";
 import Image from "next/image";
 import { Button } from "@/components/lh/Button";
+import { useDialog } from "@/components/providers/dialog-provider";
 
 interface BusinessFormProps {
   initialData?: BusinessFormValues & { id: string; slug: string };
@@ -21,6 +22,7 @@ const sectionTitle: React.CSSProperties = { display: 'flex', alignItems: 'center
 
 export default function BusinessForm({ initialData }: BusinessFormProps) {
   const router = useRouter();
+  const { notify } = useDialog();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const action = initialData ? "Guardar cambios" : "Lanzar mi negocio 🚀";
@@ -57,7 +59,7 @@ export default function BusinessForm({ initialData }: BusinessFormProps) {
           throw new Error(errorData.error || "Error al actualizar");
         }
 
-        alert("¡Cambios guardados con éxito!");
+        await notify({ title: "Cambios guardados", tone: "success" });
         router.refresh();
         setTimeout(() => {
           router.push(`/negocio/${initialData.slug}`);
@@ -72,7 +74,7 @@ export default function BusinessForm({ initialData }: BusinessFormProps) {
         router.push("/perfil?success=business_created");
       }
     } catch {
-      alert("Hubo un error. Por favor intenta de nuevo.");
+      await notify({ title: "No se pudieron guardar los datos", description: "Inténtalo de nuevo en unos minutos." });
     } finally {
       setIsSubmitting(false);
     }

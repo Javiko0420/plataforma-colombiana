@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { formatDistanceToNow } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { moderateForumContent } from '@/app/(main)/admin/foros/actions'
+import { useDialog } from '@/components/providers/dialog-provider'
 import { CalendarDays, Pin, MessageSquare, Flag, Trash2, ShieldCheck } from 'lucide-react'
 
 interface FlaggedItem {
@@ -32,6 +33,7 @@ export function ForumModerationView({
   posts,
   comments,
 }: ForumModerationViewProps) {
+  const { confirm } = useDialog()
   const [activeTab, setActiveTab] = useState<'posts' | 'comments'>('posts')
   const [processingId, setProcessingId] = useState<string | null>(null)
 
@@ -43,7 +45,12 @@ export function ForumModerationView({
   ) => {
     if (
       decision === 'delete' &&
-      !confirm('¿Estás seguro de eliminar este contenido?')
+      !(await confirm({
+        title: '¿Eliminar este contenido?',
+        description: 'Dejará de estar visible en el foro.',
+        confirmLabel: 'Eliminar',
+        tone: 'danger',
+      }))
     )
       return
 

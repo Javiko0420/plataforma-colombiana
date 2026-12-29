@@ -18,6 +18,7 @@
   --lh-accent-ink: #244A6F;
   --lh-warm:     #D4A24C;
   --lh-terra:    #D8775F;
+  --lh-danger:   #B04A34; /* fondo de botón destructivo: texto blanco ≥ 4.5:1 en ambos temas */
   --lh-green:    #5C8A6B;
   --lh-glass:    rgba(255,255,255,.62);
   --lh-glassbrd: rgba(255,255,255,.7);
@@ -211,6 +212,8 @@ html.lt-notrans *::after {
 .lh-btn--primary:hover { transform: translateY(-2px); box-shadow: 0 20px 40px -12px var(--lh-accent); }
 .lh-btn--secondary { background: var(--lh-surface); color: var(--lh-fg); border-color: var(--lh-border); box-shadow: var(--lh-shadow); }
 .lh-btn--secondary:hover { transform: translateY(-2px); background: var(--lh-surface2); }
+.lh-btn--danger { background: var(--lh-danger); color: #fff; }
+.lh-btn--danger:hover { transform: translateY(-2px); background: color-mix(in oklch, var(--lh-danger) 88%, black); }
 .lh-btn--ghost { background: transparent; color: var(--lh-fg2); }
 .lh-btn--ghost:hover { background: var(--lh-surface2); color: var(--lh-fg); }
 .lh-btn:disabled { opacity: .5; cursor: not-allowed; transform: none !important; box-shadow: none; }
@@ -303,7 +306,8 @@ select.lh-input { cursor: pointer; appearance: none; -webkit-appearance: none; p
   .lh-card, .lh-btn, .lh-pill, .lh-seemore { transition: none !important; }
   .lh-card--interactive:hover,
   .lh-btn--primary:hover,
-  .lh-btn--secondary:hover { transform: none !important; }
+  .lh-btn--secondary:hover,
+  .lh-btn--danger:hover { transform: none !important; }
   .lh-skeleton::after { animation: none !important; }
   .lh-aurora-blob { animation: none !important; }
 }

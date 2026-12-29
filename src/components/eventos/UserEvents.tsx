@@ -8,6 +8,7 @@ import { deleteEvent } from '@/app/(main)/eventos/actions'
 import type { Event } from '@prisma/client'
 import { EmptyState } from '@/components/lh/EmptyState'
 import { Button } from '@/components/lh/Button'
+import { useDialog } from '@/components/providers/dialog-provider'
 
 const tint = (v: string) => `color-mix(in oklch, ${v} 14%, transparent)`
 
@@ -18,13 +19,17 @@ export default function UserEvents({
   initialEvents: Event[]
   onCreateClick?: () => void
 }) {
+  const { confirm, notify } = useDialog()
   const [events, setEvents] = useState<Event[]>(initialEvents)
   const [isDeleting, setIsDeleting] = useState<string | null>(null)
 
   const handleDelete = async (eventId: string, eventTitle: string) => {
-    const confirmed = window.confirm(
-      `¿Estás seguro de que deseas eliminar el evento "${eventTitle}"?\n\nEsta acción lo quitará inmediatamente del muro público.`
-    )
+    const confirmed = await confirm({
+      title: `¿Eliminar el evento "${eventTitle}"?`,
+      description: 'Se quitará de inmediato del muro público. Esta acción no se puede deshacer.',
+      confirmLabel: 'Eliminar evento',
+      tone: 'danger',
+    })
 
     if (!confirmed) return
 
@@ -33,7 +38,7 @@ export default function UserEvents({
     const response = await deleteEvent(eventId)
 
     if (!response.success) {
-      alert(`Error: ${response.error}`)
+      await notify({ title: 'No se pudo eliminar el evento', description: response.error })
     } else {
       setEvents((prev) => prev.filter((evt) => evt.id !== eventId))
     }

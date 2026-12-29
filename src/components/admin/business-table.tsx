@@ -9,6 +9,7 @@ import {
 } from '@/app/(main)/admin/negocios/actions'
 import Link from 'next/link'
 import { Button } from '@/components/lh/Button'
+import { useDialog } from '@/components/providers/dialog-provider'
 
 interface BusinessTableProps {
   businesses: {
@@ -44,6 +45,7 @@ const iconBtn = (color: string): React.CSSProperties => ({
 export function BusinessTable({ businesses, totalPages, currentPage }: BusinessTableProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { confirm } = useDialog()
   const [isLoading, setIsLoading] = useState<string | null>(null)
 
   const handleSearch = (term: string) => {
@@ -63,15 +65,24 @@ export function BusinessTable({ businesses, totalPages, currentPage }: BusinessT
   }
 
   const handleVerify = async (id: string) => {
-    if (!confirm('¿Confirmas que has validado la documentación de este negocio?')) return
+    const confirmed = await confirm({
+      title: '¿Verificar este negocio?',
+      description: 'Confirma que has validado su documentación.',
+      confirmLabel: 'Verificar negocio',
+    })
+    if (!confirmed) return
     setIsLoading(id)
     await verifyBusiness(id)
     setIsLoading(null)
   }
 
   const handleToggleStatus = async (id: string, currentStatus: boolean) => {
-    const action = currentStatus ? 'desactivar' : 'activar'
-    if (!confirm(`¿Estás seguro de ${action} este negocio? Se ocultará del directorio.`)) return
+    const confirmed = await confirm(
+      currentStatus
+        ? { title: '¿Desactivar este negocio?', description: 'Se ocultará del directorio.', confirmLabel: 'Desactivar', tone: 'danger' }
+        : { title: '¿Activar este negocio?', description: 'Volverá a mostrarse en el directorio.', confirmLabel: 'Activar' },
+    )
+    if (!confirmed) return
     setIsLoading(id)
     await toggleBusinessStatus(id, currentStatus)
     setIsLoading(null)

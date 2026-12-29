@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/prisma', () => ({ prisma: mocks.prisma, default: mocks.prisma }))
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
 vi.mock('@/lib/get-auth-user', () => ({ getAuthUserId: vi.fn() }))
+vi.mock('@/components/providers/dialog-provider', () => ({ useDialog: () => ({ confirm: vi.fn(), notify: vi.fn() }) }))
 vi.mock('@/app/(main)/eventos/actions', () => ({ deleteEvent: vi.fn() }))
 vi.mock('@/app/(main)/admin/eventos/actions', () => ({ adminDeleteEvent: vi.fn() }))
 

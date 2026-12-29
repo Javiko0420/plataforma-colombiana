@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from '@/components/providers/language-provider'
+import { useDialog } from '@/components/providers/dialog-provider'
 import { BUSINESS_CATEGORIES, categoryLabel } from '@/lib/constants/categories'
 import {
   Briefcase,
@@ -111,6 +112,7 @@ function PanelHeader({ icon, color, title, action }: { icon: React.ReactNode; co
 export default function ProfileClient({ user, recentPosts, recentComments, userJobs, userEvents, hasAcceptedJobPostingTerms, hasAcceptedEventPostingTerms }: ProfileClientProps) {
   const router = useRouter()
   const { t } = useTranslations()
+  const { confirm, notify } = useDialog()
   const [isDeleting, setIsDeleting] = useState(false)
   const [showContractModal, setShowContractModal] = useState(false)
   const [isAcceptingTerms, setIsAcceptingTerms] = useState(false)
@@ -118,19 +120,22 @@ export default function ProfileClient({ user, recentPosts, recentComments, userJ
   const [isAcceptingEventTerms, setIsAcceptingEventTerms] = useState(false)
 
   const handleDeleteBusiness = async (businessId: string, businessName: string) => {
-    const confirmed = window.confirm(
-      `⚠️ ¿Estás seguro de que quieres eliminar "${businessName}"?\n\nEsta acción no se puede deshacer y borrará todas las fotos y reseñas asociadas.`
-    )
+    const confirmed = await confirm({
+      title: `¿Eliminar "${businessName}"?`,
+      description: 'Se borrarán todas sus fotos y reseñas. Esta acción no se puede deshacer.',
+      confirmLabel: 'Eliminar negocio',
+      tone: 'danger',
+    })
     if (!confirmed) return
 
     setIsDeleting(true)
     try {
       const res = await fetch(`/api/businesses/${businessId}`, { method: 'DELETE' })
       if (!res.ok) throw new Error('Error al eliminar')
-      alert('Negocio eliminado correctamente.')
+      await notify({ title: 'Negocio eliminado', tone: 'success' })
       router.refresh()
     } catch {
-      alert('Hubo un error al intentar eliminar el negocio.')
+      await notify({ title: 'No se pudo eliminar el negocio', description: 'Inténtalo de nuevo en unos minutos.' })
     } finally {
       setIsDeleting(false)
     }
@@ -149,10 +154,10 @@ export default function ProfileClient({ user, recentPosts, recentComments, userJ
         setShowContractModal(false)
         router.push('/empleos/publicar')
       } else {
-        alert(result.error || 'Error al aceptar los términos.')
+        await notify({ title: 'No se pudieron aceptar los términos', description: result.error })
       }
     } catch {
-      alert('Error inesperado. Intenta de nuevo.')
+      await notify({ title: 'Ocurrió un error inesperado', description: 'Inténtalo de nuevo.' })
     } finally {
       setIsAcceptingTerms(false)
     }
@@ -171,10 +176,10 @@ export default function ProfileClient({ user, recentPosts, recentComments, userJ
         setShowEventContractModal(false)
         router.push('/perfil/eventos/crear')
       } else {
-        alert(result.error || 'Error al aceptar los términos.')
+        await notify({ title: 'No se pudieron aceptar los términos', description: result.error })
       }
     } catch {
-      alert('Error inesperado. Intenta de nuevo.')
+      await notify({ title: 'Ocurrió un error inesperado', description: 'Inténtalo de nuevo.' })
     } finally {
       setIsAcceptingEventTerms(false)
     }

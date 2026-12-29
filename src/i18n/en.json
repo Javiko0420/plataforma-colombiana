@@ -1,4 +1,7 @@
 {
+  "dialog.cancel": "Cancel",
+  "dialog.confirm": "Confirm",
+  "dialog.ok": "Got it",
   "app.name": "Latin Territory",
   "nav.home": "Home",
   "nav.directory": "Directory",
