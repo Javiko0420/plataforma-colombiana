@@ -65,6 +65,10 @@ describe.each(ZONES)('event times when the runtime zone is %s', (zone) => {
     }
   })
 
+  it('keeps a time skipped by daylight saving in Sydney', () => {
+    expect(formatEventDate('2027-10-03T02:30:00.000Z', PATTERN)).toBe('3/10/2027 02:30')
+  })
+
   it('keeps an explicit offset and Date values as they are', () => {
     expect(parseEventDate('2027-01-15T19:00:00Z').toISOString()).toBe('2027-01-15T19:00:00.000Z')
     expect(parseEventDate('2027-01-15T19:00:00+10:00').toISOString()).toBe('2027-01-15T09:00:00.000Z')

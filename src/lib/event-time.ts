@@ -31,15 +31,15 @@ export function eventNow(): Date {
   return new Date(Date.now() + PERTH_OFFSET_MS)
 }
 
-/** Formats a stored event date as it was typed, whatever the runtime time zone. */
+/**
+ * Formats a stored event date as it was typed, whatever the runtime time zone.
+ * `HH:mm` is the only time token supported: it is inserted as literal text and
+ * the calendar date is built at noon, because rebuilding the full local time
+ * would shift hours that daylight saving skips in the viewer's zone.
+ */
 export function formatEventDate(value: string | Date, pattern: string): string {
   const date = new Date(value)
-  const wallClock = new Date(
-    date.getUTCFullYear(),
-    date.getUTCMonth(),
-    date.getUTCDate(),
-    date.getUTCHours(),
-    date.getUTCMinutes(),
-  )
-  return format(wallClock, pattern, { locale: es })
+  const time = date.toISOString().slice(11, 16)
+  const calendarDate = new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), 12)
+  return format(calendarDate, pattern.replace('HH:mm', `'${time}'`), { locale: es })
 }
