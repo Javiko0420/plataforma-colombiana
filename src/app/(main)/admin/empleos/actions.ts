@@ -18,19 +18,20 @@ async function verifyAdmin() {
   return session
 }
 
-/** Lista todas las ofertas activas, priorizando las más reportadas */
+/**
+ * Lista las ofertas activas y las retiradas por su autor que aún tienen reportes
+ * pendientes (retirar un anuncio no debe ocultarlo a moderación). Las más
+ * reportadas van primero.
+ */
 export async function getAdminJobOffers() {
   await verifyAdmin()
 
   try {
     const jobs = await prisma.jobOffer.findMany({
       where: {
-        deletedAt: null,
+        OR: [{ deletedAt: null }, { reports: { some: { status: 'PENDING' } } }],
       },
-      orderBy: [
-        { reportCount: 'desc' },
-        { createdAt: 'desc' },
-      ],
+      orderBy: { createdAt: 'desc' },
       include: {
         user: {
           select: {
@@ -41,7 +42,6 @@ export async function getAdminJobOffers() {
         reports: {
           where: { status: 'PENDING' },
           orderBy: { createdAt: 'desc' },
-          take: 20,
           select: {
             id: true,
             reason: true,
@@ -53,6 +53,7 @@ export async function getAdminJobOffers() {
       },
     })
 
+    jobs.sort((a, b) => b.reports.length - a.reports.length)
     return { success: true, data: jobs }
   } catch (error) {
     console.error('Error fetching admin jobs:', error)
@@ -102,21 +103,16 @@ export async function adminDeleteJobOffer(jobId: string) {
   }
 }
 
-/** Descarta los reportes pendientes y reinicia el contador (falso positivo) */
+/** Descarta los reportes pendientes de una oferta */
 export async function clearJobReports(jobId: string) {
   const session = await verifyAdmin()
 
   try {
-    const previous = await prisma.jobOffer.findUnique({
-      where: { id: jobId },
-      select: { reportCount: true },
+    const pendingReports = await prisma.report.count({
+      where: { jobOfferId: jobId, status: 'PENDING' },
     })
 
     await prisma.$transaction([
-      prisma.jobOffer.update({
-        where: { id: jobId },
-        data: { reportCount: 0 },
-      }),
       prisma.report.updateMany({
         where: { jobOfferId: jobId, status: 'PENDING' },
         data: { status: 'DISMISSED', reviewedBy: session.user.id },
@@ -127,8 +123,8 @@ export async function clearJobReports(jobId: string) {
           resource: 'JobOffer',
           resourceId: jobId,
           userId: session.user.id,
-          oldValues: { reportCount: previous?.reportCount },
-          newValues: { reportCount: 0 },
+          oldValues: { pendingReports },
+          newValues: { pendingReports: 0 },
         },
       }),
     ])

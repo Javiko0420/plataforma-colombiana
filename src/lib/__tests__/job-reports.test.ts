@@ -9,8 +9,8 @@ const mocks = vi.hoisted(() => ({
   adminSession: vi.fn(),
   prisma: {
     $transaction: vi.fn(),
-    jobOffer: { findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
-    report: { create: vi.fn(), updateMany: vi.fn() },
+    jobOffer: { findFirst: vi.fn(), findMany: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
+    report: { count: vi.fn(), create: vi.fn(), updateMany: vi.fn() },
     auditLog: { create: vi.fn() },
   },
 }))
@@ -26,7 +26,7 @@ vi.mock('@/lib/admin-auth', () => ({ getAuthorizedAdminSession: mocks.adminSessi
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 import { POST } from '@/app/api/jobs/[id]/report/route'
-import { adminDeleteJobOffer, clearJobReports } from '@/app/(main)/admin/empleos/actions'
+import { adminDeleteJobOffer, clearJobReports, getAdminJobOffers } from '@/app/(main)/admin/empleos/actions'
 
 function report(body: unknown) {
   const request = new NextRequest('http://localhost/api/jobs/job-1/report', {
@@ -45,16 +45,11 @@ beforeEach(() => {
 })
 
 describe('POST /api/jobs/[id]/report', () => {
-  it('stores the report and raises the counter in one transaction', async () => {
+  it('stores the report under the signed-in user', async () => {
     const response = await report({ reason: 'MISINFORMATION', details: ' Pide dinero ', reporterId: 'someone-else' })
     expect(response.status).toBe(201)
-    expect(mocks.prisma.$transaction).toHaveBeenCalledTimes(1)
     expect(mocks.prisma.report.create).toHaveBeenCalledWith({
       data: { reason: 'MISINFORMATION', details: 'Pide dinero', reporterId: 'user-1', jobOfferId: 'job-1' },
-    })
-    expect(mocks.prisma.jobOffer.update).toHaveBeenCalledWith({
-      where: { id: 'job-1' },
-      data: { reportCount: { increment: 1 } },
     })
   })
 
@@ -75,7 +70,7 @@ describe('POST /api/jobs/[id]/report', () => {
   ])('rejects %s with %i and stores nothing', async (_name, status, arrange) => {
     arrange()
     expect((await report({ reason: 'SPAM' })).status).toBe(status)
-    expect(mocks.prisma.$transaction).not.toHaveBeenCalled()
+    expect(mocks.prisma.report.create).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -84,18 +79,18 @@ describe('POST /api/jobs/[id]/report', () => {
     ['invalid JSON', '{'],
   ])('rejects %s with 400', async (_name, body) => {
     expect((await report(body)).status).toBe(400)
-    expect(mocks.prisma.$transaction).not.toHaveBeenCalled()
+    expect(mocks.prisma.report.create).not.toHaveBeenCalled()
   })
 
   it('answers 409 to a repeated report', async () => {
-    mocks.prisma.$transaction.mockRejectedValue(
+    mocks.prisma.report.create.mockRejectedValue(
       new Prisma.PrismaClientKnownRequestError('duplicate', { code: 'P2002', clientVersion: 'test' }),
     )
     expect((await report({ reason: 'SPAM' })).status).toBe(409)
   })
 
   it('hides internal errors', async () => {
-    mocks.prisma.$transaction.mockRejectedValue(new Error('connection string leaked'))
+    mocks.prisma.report.create.mockRejectedValue(new Error('connection string leaked'))
     const response = await report({ reason: 'SPAM' })
     expect(response.status).toBe(500)
     expect(await response.text()).not.toContain('leaked')
@@ -108,18 +103,32 @@ describe('moderating reported offers', () => {
     ['deleting', adminDeleteJobOffer, 'RESOLVED'],
   ])('%s closes only the pending reports of that offer', async (_name, action, status) => {
     mocks.adminSession.mockResolvedValue({ user: { id: 'admin-1', role: 'MODERATOR' } })
-    mocks.prisma.jobOffer.findUnique.mockResolvedValue({ reportCount: 2, title: 'x', deletedAt: null })
+    mocks.prisma.jobOffer.findUnique.mockResolvedValue({ title: 'x', deletedAt: null })
     expect(await action('job-1')).toEqual({ success: true })
     expect(mocks.prisma.report.updateMany).toHaveBeenCalledWith({
       where: { jobOfferId: 'job-1', status: 'PENDING' },
       data: { status, reviewedBy: 'admin-1' },
     })
-    expect(mocks.prisma.$transaction.mock.calls[0][0]).toHaveLength(3)
+    expect(mocks.prisma.$transaction).toHaveBeenCalledTimes(1)
+    expect(mocks.prisma.auditLog.create).toHaveBeenCalledTimes(1)
   })
 
   it('rejects people who are not moderators', async () => {
     mocks.adminSession.mockResolvedValue({ user: { id: 'user-1', role: 'USER' } })
     await expect(clearJobReports('job-1')).rejects.toThrow()
     expect(mocks.prisma.$transaction).not.toHaveBeenCalled()
+  })
+
+  it('lists withdrawn offers with pending reports, most reported first', async () => {
+    mocks.adminSession.mockResolvedValue({ user: { id: 'admin-1', role: 'ADMIN' } })
+    mocks.prisma.jobOffer.findMany.mockResolvedValue([
+      { id: 'a', reports: [] },
+      { id: 'b', deletedAt: new Date(), reports: [{}, {}] },
+    ])
+    const result = await getAdminJobOffers()
+    expect(result.data?.map((job) => job.id)).toEqual(['b', 'a'])
+    expect(mocks.prisma.jobOffer.findMany.mock.calls[0][0].where).toEqual({
+      OR: [{ deletedAt: null }, { reports: { some: { status: 'PENDING' } } }],
+    })
   })
 })

@@ -2,14 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-const mocks = vi.hoisted(() => ({ status: 'authenticated', push: vi.fn(), fetch: vi.fn() }))
+const mocks = vi.hoisted(() => ({ status: 'authenticated', locale: 'es' as 'es' | 'en', push: vi.fn(), fetch: vi.fn() }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ status: mocks.status }) }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }))
-vi.mock('@/components/providers/language-provider', () => ({
-  useTranslations: () => ({
-    t: (key: string) => ({ 'dialog.cancel': 'Cancelar', 'dialog.confirm': 'Confirmar', 'dialog.ok': 'Entendido' })[key] ?? key,
-  }),
-}))
+vi.mock('@/components/providers/language-provider', async () => {
+  const { getMessages } = await import('@/lib/i18n')
+  return { useTranslations: () => ({ t: (key: string) => getMessages(mocks.locale)[key] ?? key }) }
+})
 
 import JobDetailActions from '@/components/jobs/JobDetailActions'
 import { DialogProvider } from '@/components/providers/dialog-provider'
@@ -26,6 +25,7 @@ async function openReport() {
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.status = 'authenticated'
+  mocks.locale = 'es'
   vi.stubGlobal('fetch', mocks.fetch)
 })
 afterEach(() => {
@@ -61,5 +61,20 @@ describe('reporting a job offer', () => {
     await user.click(await screen.findByText('Iniciar sesión'))
     expect(mocks.push).toHaveBeenCalledWith('/auth/signin?callbackUrl=%2Fempleos%2Fjob-1')
     expect(mocks.fetch).not.toHaveBeenCalled()
+  })
+
+  it('waits until the session is known', async () => {
+    mocks.status = 'loading'
+    await openReport()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows the form in English', async () => {
+    mocks.locale = 'en'
+    const user = userEvent.setup()
+    render(<DialogProvider><JobDetailActions job={job} /></DialogProvider>)
+    await user.click(screen.getByText('Report suspicious listing'))
+    await screen.findByText('Report job offer')
+    expect(screen.getAllByRole('dialog')[0].textContent).not.toMatch(/report\.|Reportar|Cancelar/)
   })
 })

@@ -3,19 +3,19 @@
 import { useState } from 'react'
 import { AccessibleModal } from '@/components/ui/accessible-modal'
 import { Button } from '@/components/lh/Button'
+import { useTranslations } from '@/components/providers/language-provider'
 
 const REPORT_REASONS = [
-  { value: 'SPAM', label: 'Es spam o publicidad no deseada' },
-  { value: 'HARASSMENT', label: 'Acoso o comportamiento ofensivo' },
-  { value: 'HATE_SPEECH', label: 'Discurso de odio' },
-  { value: 'INAPPROPRIATE_CONTENT', label: 'Contenido sexual o violento' },
-  { value: 'MISINFORMATION', label: 'Información falsa o engañosa' },
-  { value: 'OTHER', label: 'Otro motivo' },
-]
+  'SPAM',
+  'HARASSMENT',
+  'HATE_SPEECH',
+  'INAPPROPRIATE_CONTENT',
+  'MISINFORMATION',
+  'OTHER',
+] as const
 
-const JOB_REPORT_REASONS = REPORT_REASONS.map((r) =>
-  r.value === 'MISINFORMATION' ? { ...r, label: 'Posible estafa o información falsa' } : r,
-)
+/** Statuses of /api/jobs/[id]/report that have their own message. */
+const JOB_ERROR_STATUSES = [401, 403, 404, 409, 429]
 
 interface ReportModalProps {
   isOpen: boolean
@@ -38,7 +38,11 @@ export function ReportModal({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const isJob = targetType === 'job'
-  const reasons = isJob ? JOB_REPORT_REASONS : REPORT_REASONS
+  const { t } = useTranslations()
+  const reasons = REPORT_REASONS.map((value) => ({
+    value,
+    label: t(isJob && value === 'MISINFORMATION' ? 'report.reason.MISINFORMATION.job' : `report.reason.${value}`),
+  }))
 
   const handleSubmit = async () => {
     if (!reason) return
@@ -63,12 +67,11 @@ export function ReportModal({
 
       if (!res.ok) {
         if (isJob) {
-          const data = (await res.json().catch(() => null)) as { error?: string } | null
-          setError(data?.error ?? 'No pudimos enviar tu reporte. Intenta nuevamente.')
+          setError(t(JOB_ERROR_STATUSES.includes(res.status) ? `report.error.${res.status}` : 'report.error.generic'))
           return
         }
         if (res.status === 409) {
-          setError('Ya reportaste este contenido anteriormente. Nuestro equipo lo revisará pronto.')
+          setError(t('report.error.duplicate'))
           return
         }
         throw new Error('Error al enviar reporte')
@@ -79,7 +82,7 @@ export function ReportModal({
       onClose()
       onSuccess?.()
     } catch {
-      setError('No pudimos enviar tu reporte. Intenta nuevamente.')
+      setError(t('report.error.generic'))
     } finally {
       setIsSubmitting(false)
     }
@@ -96,17 +99,13 @@ export function ReportModal({
     <AccessibleModal
       isOpen={isOpen}
       onClose={handleClose}
-      title={isJob ? 'Reportar oferta de empleo' : 'Reportar contenido'}
-      description={
-        isJob
-          ? 'Nuestro equipo revisará el anuncio. No le diremos al anunciante quién lo reportó.'
-          : 'Ayúdanos a mantener la comunidad segura. Este reporte es anónimo.'
-      }
+      title={t(isJob ? 'report.title.job' : 'report.title')}
+      description={t(isJob ? 'report.description.job' : 'report.description')}
       size="sm"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div>
-          <label className="lh-label">¿Cuál es el problema?</label>
+          <label className="lh-label">{t('report.question')}</label>
           <div style={{ display: 'grid', gap: 8 }}>
             {reasons.map((r) => {
               const active = reason === r.value
@@ -141,18 +140,18 @@ export function ReportModal({
 
         {(reason === 'OTHER' || (isJob && reason)) && (
           <div>
-            <label htmlFor="report-details" className="lh-label">{isJob ? 'Detalles (opcional)' : 'Describe el problema'}</label>
+            <label htmlFor="report-details" className="lh-label">{t(isJob ? 'report.details.job' : 'report.details')}</label>
             <textarea
               id="report-details"
               className="lh-input"
               style={{ resize: 'none' }}
-              placeholder="Proporciona detalles adicionales…"
+              placeholder={t('report.details.placeholder')}
               rows={3}
               maxLength={500}
               value={details}
               onChange={(e) => setDetails(e.target.value)}
             />
-            <p style={{ fontSize: 12.5, marginTop: 6, color: 'var(--lh-fg3)' }}>{500 - details.length} caracteres restantes</p>
+            <p style={{ fontSize: 12.5, marginTop: 6, color: 'var(--lh-fg3)' }}>{500 - details.length} {t('report.details.remaining')}</p>
           </div>
         )}
 
@@ -164,7 +163,7 @@ export function ReportModal({
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, paddingTop: 16, borderTop: '1px solid var(--lh-border2)' }}>
           <Button type="button" onClick={handleClose} disabled={isSubmitting} variant="secondary" size="sm">
-            Cancelar
+            {t('dialog.cancel')}
           </Button>
           <button
             type="button"
@@ -173,7 +172,7 @@ export function ReportModal({
             className="lh-btn lh-btn--sm"
             style={{ background: 'var(--lh-terra)', color: '#fff', opacity: (!reason || isSubmitting) ? 0.5 : 1 }}
           >
-            {isSubmitting ? 'Enviando…' : 'Enviar reporte'}
+            {t(isSubmitting ? 'report.submitting' : 'report.submit')}
           </button>
         </div>
       </div>

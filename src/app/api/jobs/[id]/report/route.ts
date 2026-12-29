@@ -52,15 +52,9 @@ export async function POST(
     }
 
     const { reason, details } = validation.data
-    await prisma.$transaction([
-      prisma.report.create({
-        data: { reason, details: details || null, reporterId: user.id, jobOfferId },
-      }),
-      prisma.jobOffer.update({
-        where: { id: jobOfferId },
-        data: { reportCount: { increment: 1 } },
-      }),
-    ])
+    await prisma.report.create({
+      data: { reason, details: details || null, reporterId: user.id, jobOfferId },
+    })
 
     return NextResponse.json({ success: true }, { status: 201 })
   } catch (error) {

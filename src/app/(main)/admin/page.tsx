@@ -35,7 +35,7 @@ async function getDashboardStats() {
     }),
     // Ofertas de empleo con reportes pendientes de moderación
     prisma.jobOffer.count({
-      where: { deletedAt: null, reportCount: { gt: 0 } },
+      where: { reports: { some: { status: 'PENDING' } } },
     }),
     // Eventos activos (fecha futura)
     prisma.event.count({

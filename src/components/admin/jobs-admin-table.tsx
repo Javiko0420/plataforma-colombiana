@@ -30,7 +30,7 @@ type AdminJobOffer = {
   title: string
   category: string
   createdAt: Date
-  reportCount: number
+  deletedAt: Date | null
   user: {
     name: string | null
     email: string | null
@@ -102,9 +102,13 @@ export default function JobsAdminTable({ jobs }: { jobs: AdminJobOffer[] }) {
                 <td>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span className="line-clamp-1" style={{ fontWeight: 600, color: 'var(--lh-fg)', maxWidth: 200 }}>{job.title}</span>
-                    <Link href={`/empleos/${job.id}`} target="_blank" style={{ color: 'var(--lh-accent)', display: 'inline-flex' }}>
-                      <ExternalLink size={15} />
-                    </Link>
+                    {job.deletedAt === null ? (
+                      <Link href={`/empleos/${job.id}`} target="_blank" style={{ color: 'var(--lh-accent)', display: 'inline-flex' }}>
+                        <ExternalLink size={15} />
+                      </Link>
+                    ) : (
+                      <span style={{ fontSize: 12, color: 'var(--lh-fg3)' }}>Retirada</span>
+                    )}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--lh-fg3)' }}>{categoryLabel(JOB_CATEGORIES, job.category)}</div>
                   {job.reports.length > 0 && (
@@ -130,9 +134,9 @@ export default function JobsAdminTable({ jobs }: { jobs: AdminJobOffer[] }) {
                 </td>
                 <td style={{ color: 'var(--lh-fg3)' }}>{new Date(job.createdAt).toLocaleDateString('es-ES')}</td>
                 <td style={{ textAlign: 'center' }}>
-                  {job.reportCount > 0 ? (
+                  {job.reports.length > 0 ? (
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 9px', borderRadius: 99, background: 'color-mix(in oklch, var(--lh-terra) 14%, transparent)', color: 'var(--lh-terra)', fontSize: 12, fontWeight: 600 }}>
-                      <AlertTriangle size={13} /> {job.reportCount}
+                      <AlertTriangle size={13} /> {job.reports.length}
                     </span>
                   ) : (
                     <span style={{ color: 'var(--lh-fg3)', fontSize: 14 }}>0</span>
@@ -140,17 +144,21 @@ export default function JobsAdminTable({ jobs }: { jobs: AdminJobOffer[] }) {
                 </td>
                 <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                   <div style={{ display: 'inline-flex', gap: 8, justifyContent: 'flex-end' }}>
-                    <Link href={`/empleos/editar/${job.id}`} className="lh-btn lh-btn--sm lh-btn--secondary" title="Editar oferta">
-                      <Edit size={15} /> Editar
-                    </Link>
-                    {job.reportCount > 0 && (
+                    {job.deletedAt === null && (
+                      <Link href={`/empleos/editar/${job.id}`} className="lh-btn lh-btn--sm lh-btn--secondary" title="Editar oferta">
+                        <Edit size={15} /> Editar
+                      </Link>
+                    )}
+                    {job.reports.length > 0 && (
                       <button type="button" onClick={() => handleClearReports(job.id)} disabled={loadingActionId !== null} className="lh-btn lh-btn--sm lh-btn--secondary" style={{ opacity: loadingActionId !== null ? 0.6 : 1 }}>
                         <ShieldCheck size={15} /> {loadingActionId === `clear-${job.id}` ? 'Limpiando…' : 'Limpiar'}
                       </button>
                     )}
-                    <button type="button" onClick={() => handleDelete(job.id, job.title)} disabled={loadingActionId !== null} className="lh-btn lh-btn--sm" style={{ background: 'var(--lh-terra)', color: '#fff', opacity: loadingActionId !== null ? 0.6 : 1 }}>
-                      <Trash2 size={15} /> {loadingActionId === `delete-${job.id}` ? 'Borrando…' : 'Eliminar'}
-                    </button>
+                    {job.deletedAt === null && (
+                      <button type="button" onClick={() => handleDelete(job.id, job.title)} disabled={loadingActionId !== null} className="lh-btn lh-btn--sm" style={{ background: 'var(--lh-terra)', color: '#fff', opacity: loadingActionId !== null ? 0.6 : 1 }}>
+                        <Trash2 size={15} /> {loadingActionId === `delete-${job.id}` ? 'Borrando…' : 'Eliminar'}
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
