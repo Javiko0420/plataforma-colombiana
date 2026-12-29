@@ -113,6 +113,14 @@ describe('moderating reported offers', () => {
     expect(mocks.prisma.auditLog.create).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the original date when confirming abuse on a withdrawn offer', async () => {
+    const deletedAt = new Date('2026-12-01T00:00:00Z')
+    mocks.adminSession.mockResolvedValue({ user: { id: 'admin-1', role: 'ADMIN' } })
+    mocks.prisma.jobOffer.findUnique.mockResolvedValue({ title: 'x', deletedAt })
+    await adminDeleteJobOffer('job-1')
+    expect(mocks.prisma.jobOffer.update).toHaveBeenCalledWith({ where: { id: 'job-1' }, data: { deletedAt } })
+  })
+
   it('rejects people who are not moderators', async () => {
     mocks.adminSession.mockResolvedValue({ user: { id: 'user-1', role: 'USER' } })
     await expect(clearJobReports('job-1')).rejects.toThrow()

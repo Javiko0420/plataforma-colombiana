@@ -64,7 +64,10 @@ export async function getAdminJobOffers() {
   }
 }
 
-/** Soft-delete de una oferta de empleo (conserva registro para auditoría) */
+/**
+ * Soft-delete de una oferta (conserva registro para auditoría) y resolución de
+ * sus reportes. Si el autor ya la retiró, se conserva la fecha original.
+ */
 export async function adminDeleteJobOffer(jobId: string) {
   const session = await verifyAdmin()
 
@@ -74,10 +77,12 @@ export async function adminDeleteJobOffer(jobId: string) {
       select: { title: true, deletedAt: true },
     })
 
+    const deletedAt = previous?.deletedAt ?? new Date()
+
     await prisma.$transaction([
       prisma.jobOffer.update({
         where: { id: jobId },
-        data: { deletedAt: new Date() },
+        data: { deletedAt },
       }),
       prisma.report.updateMany({
         where: { jobOfferId: jobId, status: 'PENDING' },
@@ -90,7 +95,7 @@ export async function adminDeleteJobOffer(jobId: string) {
           resourceId: jobId,
           userId: session.user.id,
           oldValues: { deletedAt: previous?.deletedAt },
-          newValues: { deletedAt: new Date().toISOString() },
+          newValues: { deletedAt: deletedAt.toISOString() },
         },
       }),
     ])

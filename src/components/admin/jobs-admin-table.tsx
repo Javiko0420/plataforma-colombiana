@@ -31,6 +31,12 @@ type AdminJobOffer = {
   category: string
   createdAt: Date
   deletedAt: Date | null
+  description: string
+  location: string
+  hourlyRate: number
+  email: string | null
+  phone: string | null
+  externalLink: string | null
   user: {
     name: string | null
     email: string | null
@@ -48,13 +54,22 @@ export default function JobsAdminTable({ jobs }: { jobs: AdminJobOffer[] }) {
   const { confirm, notify } = useDialog()
   const [loadingActionId, setLoadingActionId] = useState<string | null>(null)
 
-  const handleDelete = async (jobId: string, title: string) => {
-    const confirmed = await confirm({
-      title: `¿Eliminar la oferta "${title}"?`,
-      description: 'El anuncio se retirará de inmediato.',
-      confirmLabel: 'Eliminar oferta',
-      tone: 'danger',
-    })
+  const handleDelete = async ({ id: jobId, title, deletedAt }: AdminJobOffer) => {
+    const confirmed = await confirm(
+      deletedAt === null
+        ? {
+            title: `¿Eliminar la oferta "${title}"?`,
+            description: 'El anuncio se retirará de inmediato.',
+            confirmLabel: 'Eliminar oferta',
+            tone: 'danger',
+          }
+        : {
+            title: `¿Confirmar los reportes de "${title}"?`,
+            description: 'El autor ya retiró el anuncio. Los reportes quedarán como resueltos.',
+            confirmLabel: 'Confirmar abuso',
+            tone: 'danger',
+          },
+    )
     if (!confirmed) return
     setLoadingActionId(`delete-${jobId}`)
     const res = await adminDeleteJobOffer(jobId)
@@ -64,8 +79,8 @@ export default function JobsAdminTable({ jobs }: { jobs: AdminJobOffer[] }) {
 
   const handleClearReports = async (jobId: string) => {
     const confirmed = await confirm({
-      title: '¿Marcar esta oferta como segura?',
-      description: 'Se descartarán sus reportes.',
+      title: '¿Descartar los reportes de esta oferta?',
+      description: 'Se considerarán infundados.',
       confirmLabel: 'Descartar reportes',
     })
     if (!confirmed) return
@@ -113,7 +128,7 @@ export default function JobsAdminTable({ jobs }: { jobs: AdminJobOffer[] }) {
                   <div style={{ fontSize: 12, color: 'var(--lh-fg3)' }}>{categoryLabel(JOB_CATEGORIES, job.category)}</div>
                   {job.reports.length > 0 && (
                     <details style={{ marginTop: 6, fontSize: 12.5, color: 'var(--lh-fg2)' }}>
-                      <summary style={{ cursor: 'pointer', color: 'var(--lh-terra)', fontWeight: 600 }}>Ver motivos</summary>
+                      <summary style={{ cursor: 'pointer', color: 'var(--lh-terra)', fontWeight: 600 }}>Ver motivos y anuncio</summary>
                       <ul style={{ margin: '6px 0 0', paddingLeft: 16, listStyle: 'disc', maxWidth: 340, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
                         {job.reports.map((report) => (
                           <li key={report.id} style={{ marginBottom: 6 }}>
@@ -125,6 +140,12 @@ export default function JobsAdminTable({ jobs }: { jobs: AdminJobOffer[] }) {
                           </li>
                         ))}
                       </ul>
+                      {/* The public page is gone for withdrawn or expired offers. */}
+                      <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: 'var(--lh-surface2)', maxWidth: 340, maxHeight: 220, overflowY: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                        <div>{job.location} · {job.hourlyRate.toFixed(2)} AUD/hora</div>
+                        <div>{[job.email, job.phone, job.externalLink].filter(Boolean).join(' · ')}</div>
+                        <div style={{ marginTop: 6 }}>{job.description}</div>
+                      </div>
                     </details>
                   )}
                 </td>
@@ -154,11 +175,9 @@ export default function JobsAdminTable({ jobs }: { jobs: AdminJobOffer[] }) {
                         <ShieldCheck size={15} /> {loadingActionId === `clear-${job.id}` ? 'Limpiando…' : 'Limpiar'}
                       </button>
                     )}
-                    {job.deletedAt === null && (
-                      <button type="button" onClick={() => handleDelete(job.id, job.title)} disabled={loadingActionId !== null} className="lh-btn lh-btn--sm" style={{ background: 'var(--lh-terra)', color: '#fff', opacity: loadingActionId !== null ? 0.6 : 1 }}>
-                        <Trash2 size={15} /> {loadingActionId === `delete-${job.id}` ? 'Borrando…' : 'Eliminar'}
-                      </button>
-                    )}
+                    <button type="button" onClick={() => handleDelete(job)} disabled={loadingActionId !== null} className="lh-btn lh-btn--sm" style={{ background: 'var(--lh-terra)', color: '#fff', opacity: loadingActionId !== null ? 0.6 : 1 }}>
+                      <Trash2 size={15} /> {loadingActionId === `delete-${job.id}` ? 'Guardando…' : job.deletedAt === null ? 'Eliminar' : 'Confirmar abuso'}
+                    </button>
                   </div>
                 </td>
               </tr>
