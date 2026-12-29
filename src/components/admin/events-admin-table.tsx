@@ -4,9 +4,8 @@ import { useState } from 'react'
 import { adminDeleteEvent } from '@/app/(main)/admin/eventos/actions'
 import { Trash2, ExternalLink, CalendarDays, Edit, AlertTriangle } from 'lucide-react'
 import Link from 'next/link'
-import { format } from 'date-fns'
-import { es } from 'date-fns/locale'
 import { EVENT_CATEGORIES, categoryLabel } from '@/lib/constants/categories'
+import { eventNow, formatEventDate } from '@/lib/event-time'
 
 type AdminEvent = {
   id: string
@@ -48,7 +47,7 @@ export default function EventsAdminTable({ events }: { events: AdminEvent[] }) {
     )
   }
 
-  const now = new Date()
+  const now = eventNow()
 
   return (
     <div className="lh-card" style={{ overflow: 'hidden', padding: 0 }}>
@@ -94,7 +93,7 @@ export default function EventsAdminTable({ events }: { events: AdminEvent[] }) {
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--lh-fg)' }}>
                       <CalendarDays size={15} style={{ color: 'var(--lh-fg3)' }} />
-                      {format(new Date(evt.eventDate), "d MMM, yyyy · HH:mm", { locale: es })}
+                      {formatEventDate(evt.eventDate, "d MMM, yyyy · HH:mm")}
                     </div>
                   </td>
                   <td style={{ textAlign: 'center' }}>

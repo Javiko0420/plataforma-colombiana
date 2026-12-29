@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { eventNow, parseEventDate } from '@/lib/event-time'
 import { logger } from '@/lib/logger'
 import { getAuthUserId } from '@/lib/get-auth-user'
 import { checkRateLimit, rateLimitHeaders } from '@/lib/rate-limit'
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit
 
     const where: any = {
-      eventDate: { gte: new Date() },
+      eventDate: { gte: eventNow() },
       isHidden: false,
     }
 
@@ -149,7 +150,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Validar que eventDate sea una fecha futura válida
-    const parsedDate = new Date(eventDate)
+    const parsedDate = parseEventDate(eventDate)
     if (isNaN(parsedDate.getTime())) {
       return NextResponse.json(
         { success: false, error: 'eventDate no es una fecha válida (use formato ISO).' },

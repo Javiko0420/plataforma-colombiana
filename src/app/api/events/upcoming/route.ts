@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { eventNow } from '@/lib/event-time'
 import { logger } from '@/lib/logger'
 
 export const dynamic = 'force-dynamic'
@@ -33,10 +34,11 @@ type UpcomingEvent = {
   createdAt: Date
 }
 
-const upcomingWhere = {
-  eventDate: { gte: new Date() },
+/** Built per request: a module-level date would freeze at server start. */
+const upcomingWhere = () => ({
+  eventDate: { gte: eventNow() },
   isHidden: false,
-} as const
+})
 
 async function hasEventRankingColumn(): Promise<boolean> {
   try {
@@ -59,7 +61,7 @@ async function hasEventRankingColumn(): Promise<boolean> {
 async function resolveUpcomingWithRanking(limit: number): Promise<UpcomingEvent[]> {
   const paidSlots = await prisma.event.findMany({
     where: {
-      ...upcomingWhere,
+      ...upcomingWhere(),
       ranking: { gte: 1, lte: limit },
     },
     orderBy: { ranking: 'asc' },
@@ -82,7 +84,7 @@ async function resolveUpcomingWithRanking(limit: number): Promise<UpcomingEvent[
 
   const organics = await prisma.event.findMany({
     where: {
-      ...upcomingWhere,
+      ...upcomingWhere(),
       ranking: 0,
       id: { notIn: [...paidIds] },
     },
@@ -112,7 +114,7 @@ async function resolveUpcomingWithRanking(limit: number): Promise<UpcomingEvent[
 
 async function resolveUpcomingFallback(limit: number): Promise<UpcomingEvent[]> {
   return prisma.event.findMany({
-    where: upcomingWhere,
+    where: upcomingWhere(),
     orderBy: { eventDate: 'asc' },
     take: limit,
     select: eventSelect,

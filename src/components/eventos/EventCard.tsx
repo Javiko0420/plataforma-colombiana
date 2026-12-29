@@ -1,10 +1,9 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { format } from 'date-fns'
-import { es } from 'date-fns/locale'
 import { CalendarDays, MapPin, ArrowRight } from 'lucide-react'
 import type { Event } from '@prisma/client'
 import { EVENT_CATEGORIES, categoryLabel } from '@/lib/constants/categories'
+import { formatEventDate } from '@/lib/event-time'
 
 const tint = (v: string) => `color-mix(in oklch, ${v} 14%, transparent)`
 
@@ -60,7 +59,7 @@ export default function EventCard({ event }: EventCardProps) {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             <span style={{ ...neutralChip, color: 'var(--lh-warm)', background: tint('var(--lh-warm)'), border: 'none' }}>
               <CalendarDays size={12} aria-hidden="true" />
-              {format(new Date(event.eventDate), "d MMM · HH:mm", { locale: es })}
+              {formatEventDate(event.eventDate, "d MMM · HH:mm")}
             </span>
             <span style={neutralChip}>{categoryLabel(EVENT_CATEGORIES, event.category)}</span>
             {isFree ? (
