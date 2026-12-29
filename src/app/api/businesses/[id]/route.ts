@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthUserId } from "@/lib/get-auth-user";
 import { prisma } from "@/lib/prisma";
 import { businessSchema } from "@/lib/validations/business";
+import { IMAGE_URL_ERROR, areImageUrlsAllowed } from "@/lib/cloudinary";
 import { z } from "zod";
 import { Category } from "@prisma/client";
 
@@ -21,7 +22,7 @@ export async function PUT(
 
     const existingBusiness = await prisma.business.findUnique({
       where: { id: businessId },
-      select: { ownerId: true },
+      select: { ownerId: true, images: true },
     });
 
     if (!existingBusiness) {
@@ -34,6 +35,11 @@ export async function PUT(
 
     const body = await req.json();
     const validatedData = businessSchema.parse(body);
+
+    // Imágenes nuevas: solo de nuestra cuenta de Cloudinary; las ya guardadas se conservan.
+    if (!areImageUrlsAllowed(validatedData.images, existingBusiness.images)) {
+      return NextResponse.json({ error: IMAGE_URL_ERROR }, { status: 400 });
+    }
 
     const updatedBusiness = await prisma.business.update({
       where: { id: businessId },

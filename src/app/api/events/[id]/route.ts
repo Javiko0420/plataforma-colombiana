@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { logger } from '@/lib/logger'
 import { getAuthUserId } from '@/lib/get-auth-user'
+import { IMAGE_URL_ERROR, isOptionalImageUrlAllowed } from '@/lib/cloudinary'
 
 const URL_SHORTENER_REGEX =
   /(https?:\/\/)?(bit\.ly|tinyurl\.com|cutt\.ly|t\.co|goo\.gl|ow\.ly|is\.gd|buff\.ly|shorte\.st)\//i
@@ -126,6 +127,10 @@ export async function PUT(
         { success: false, error: 'La descripción no puede contener enlaces acortados (bit.ly, tinyurl, t.co, etc.).' },
         { status: 400 }
       )
+    }
+
+    if (!isOptionalImageUrlAllowed(imageUrl, [existingEvent.imageUrl])) {
+      return NextResponse.json({ success: false, error: IMAGE_URL_ERROR }, { status: 400 })
     }
 
     if (eventDate !== undefined) {

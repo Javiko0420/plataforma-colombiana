@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { User, Lock, Save, Eye, EyeOff, CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
 import { CldUploadWidget } from "next-cloudinary";
+import { SIGNED_UPLOAD_PRESET, UPLOAD_SIGNATURE_ENDPOINT } from "@/lib/cloudinary-config";
 import Image from "next/image";
 import { Button } from "@/components/lh/Button";
 
@@ -240,7 +241,14 @@ export default function SettingsTabs() {
                       form.setValue("image", result.info.secure_url as string);
                     }
                   }}
-                  uploadPreset="latinterritory_uploads"
+                  signatureEndpoint={UPLOAD_SIGNATURE_ENDPOINT}
+                  uploadPreset={SIGNED_UPLOAD_PRESET}
+                  options={{
+                    maxFiles: 1,
+                    maxFileSize: 2000000,
+                    folder: "avatars",
+                    clientAllowedFormats: ["png", "jpeg", "jpg", "webp"],
+                  }}
                 >
                   {({ open }) => (
                     <button type="button" onClick={() => open()} style={{ fontSize: 14, fontWeight: 600, color: 'var(--lh-accent)', background: 'transparent', border: 0, cursor: 'pointer' }}>

@@ -3,6 +3,7 @@
 import { getAuthorizedAdminSession } from '@/lib/admin-auth'
 import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
+import { IMAGE_URL_ERROR, isOptionalImageUrlAllowed } from '@/lib/cloudinary'
 
 /** Verifica que el usuario tenga rol ADMIN o MODERATOR */
 async function verifyAdmin() {
@@ -68,6 +69,10 @@ export async function adminUpdateEvent(
 
     if (!previous) {
       return { success: false, error: 'Evento no encontrado.' }
+    }
+
+    if (!isOptionalImageUrlAllowed(data.imageUrl, [previous.imageUrl])) {
+      return { success: false, error: IMAGE_URL_ERROR }
     }
 
     const updatedEvent = await prisma.event.update({

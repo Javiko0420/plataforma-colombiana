@@ -9,6 +9,7 @@ import { getAuthUserId } from '@/lib/get-auth-user'
 import { prisma } from '@/lib/prisma'
 import { logger } from '@/lib/logger'
 import { businessSchema } from '@/lib/validations/business'
+import { IMAGE_URL_ERROR, areImageUrlsAllowed } from '@/lib/cloudinary'
 import { z } from 'zod'
 import { Category } from '@prisma/client'
 
@@ -137,6 +138,11 @@ export async function POST(req: NextRequest) {
 
     // 1. Validar los datos con Zod
     const validatedData = businessSchema.parse(body);
+
+    // Solo imágenes subidas a nuestra cuenta de Cloudinary
+    if (!areImageUrlsAllowed(validatedData.images, [])) {
+      return NextResponse.json({ error: IMAGE_URL_ERROR }, { status: 400 });
+    }
 
     // 2. Generar un slug único (ej: "arepas-don-javi")
     const slug = validatedData.name
