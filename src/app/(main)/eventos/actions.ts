@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 import { EVENT_CATEGORIES, isValidCategory } from '@/lib/constants/categories'
 import { IMAGE_URL_ERROR, isOptionalImageUrlAllowed } from '@/lib/cloudinary'
+import { EVENT_UPDATE_ERROR, eventUpdateSchema, type EventUpdateInput } from '@/lib/validations/event'
 
 const URL_SHORTENER_REGEX = /(https?:\/\/)?(bit\.ly|tinyurl\.com|cutt\.ly|t\.co|goo\.gl|ow\.ly|is\.gd|buff\.ly|shorte\.st)\//i
 
@@ -104,19 +105,16 @@ export async function createEvent(data: {
 
 export async function updateEvent(
   eventId: string,
-  data: {
-    title?: string
-    description?: string
-    category?: string
-    eventDate?: string | Date
-    location?: string
-    imageUrl?: string | null
-    ticketLink?: string | null
-    ticketPrice?: number | null
-  }
+  input: EventUpdateInput
 ) {
   const session = await getSessionOrThrow()
   const userRole = session.user.role ?? 'USER'
+
+  const parsed = eventUpdateSchema.safeParse(input)
+  if (!parsed.success) {
+    return { success: false, error: EVENT_UPDATE_ERROR }
+  }
+  const data = parsed.data
 
   if (data.description && URL_SHORTENER_REGEX.test(data.description)) {
     return { success: false, error: 'La descripción no puede contener enlaces acortados (bit.ly, tinyurl, t.co, etc.).' }
