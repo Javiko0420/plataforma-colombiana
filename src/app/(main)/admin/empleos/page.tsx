@@ -14,8 +14,8 @@ export default async function AdminEmpleosPage() {
 
   const jobs = response.data || []
 
-  const totalJobs = jobs.length
-  const reportedJobs = jobs.filter((job) => job.reportCount > 0).length
+  const totalJobs = jobs.filter((job) => job.deletedAt === null).length
+  const reportedJobs = jobs.filter((job) => job.reports.length > 0).length
 
   return (
     <div className="space-y-8">

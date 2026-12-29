@@ -18,19 +18,20 @@ async function verifyAdmin() {
   return session
 }
 
-/** Lista todas las ofertas activas, priorizando las más reportadas */
+/**
+ * Lista las ofertas activas y las retiradas por su autor que aún tienen reportes
+ * pendientes (retirar un anuncio no debe ocultarlo a moderación). Las más
+ * reportadas van primero.
+ */
 export async function getAdminJobOffers() {
   await verifyAdmin()
 
   try {
     const jobs = await prisma.jobOffer.findMany({
       where: {
-        deletedAt: null,
+        OR: [{ deletedAt: null }, { reports: { some: { status: 'PENDING' } } }],
       },
-      orderBy: [
-        { reportCount: 'desc' },
-        { createdAt: 'desc' },
-      ],
+      orderBy: { createdAt: 'desc' },
       include: {
         user: {
           select: {
@@ -38,9 +39,21 @@ export async function getAdminJobOffers() {
             email: true,
           },
         },
+        reports: {
+          where: { status: 'PENDING' },
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            reason: true,
+            details: true,
+            createdAt: true,
+            reporter: { select: { name: true, email: true } },
+          },
+        },
       },
     })
 
+    jobs.sort((a, b) => b.reports.length - a.reports.length)
     return { success: true, data: jobs }
   } catch (error) {
     console.error('Error fetching admin jobs:', error)
@@ -51,7 +64,10 @@ export async function getAdminJobOffers() {
   }
 }
 
-/** Soft-delete de una oferta de empleo (conserva registro para auditoría) */
+/**
+ * Soft-delete de una oferta (conserva registro para auditoría) y resolución de
+ * sus reportes. Si el autor ya la retiró, se conserva la fecha original.
+ */
 export async function adminDeleteJobOffer(jobId: string) {
   const session = await verifyAdmin()
 
@@ -61,21 +77,28 @@ export async function adminDeleteJobOffer(jobId: string) {
       select: { title: true, deletedAt: true },
     })
 
-    await prisma.jobOffer.update({
-      where: { id: jobId },
-      data: { deletedAt: new Date() },
-    })
+    const deletedAt = previous?.deletedAt ?? new Date()
 
-    await prisma.auditLog.create({
-      data: {
-        action: 'JOB_OFFER_DELETE',
-        resource: 'JobOffer',
-        resourceId: jobId,
-        userId: session.user.id,
-        oldValues: { deletedAt: previous?.deletedAt },
-        newValues: { deletedAt: new Date().toISOString() },
-      },
-    })
+    await prisma.$transaction([
+      prisma.jobOffer.update({
+        where: { id: jobId },
+        data: { deletedAt },
+      }),
+      prisma.report.updateMany({
+        where: { jobOfferId: jobId, status: 'PENDING' },
+        data: { status: 'RESOLVED', reviewedBy: session.user.id },
+      }),
+      prisma.auditLog.create({
+        data: {
+          action: 'JOB_OFFER_DELETE',
+          resource: 'JobOffer',
+          resourceId: jobId,
+          userId: session.user.id,
+          oldValues: { deletedAt: previous?.deletedAt },
+          newValues: { deletedAt: deletedAt.toISOString() },
+        },
+      }),
+    ])
 
     revalidatePath('/admin/empleos')
     return { success: true }
@@ -85,31 +108,31 @@ export async function adminDeleteJobOffer(jobId: string) {
   }
 }
 
-/** Reinicia el contador de reportes (falso positivo confirmado) */
+/** Descarta los reportes pendientes de una oferta */
 export async function clearJobReports(jobId: string) {
   const session = await verifyAdmin()
 
   try {
-    const previous = await prisma.jobOffer.findUnique({
-      where: { id: jobId },
-      select: { reportCount: true },
+    const pendingReports = await prisma.report.count({
+      where: { jobOfferId: jobId, status: 'PENDING' },
     })
 
-    await prisma.jobOffer.update({
-      where: { id: jobId },
-      data: { reportCount: 0 },
-    })
-
-    await prisma.auditLog.create({
-      data: {
-        action: 'JOB_OFFER_REPORTS_CLEARED',
-        resource: 'JobOffer',
-        resourceId: jobId,
-        userId: session.user.id,
-        oldValues: { reportCount: previous?.reportCount },
-        newValues: { reportCount: 0 },
-      },
-    })
+    await prisma.$transaction([
+      prisma.report.updateMany({
+        where: { jobOfferId: jobId, status: 'PENDING' },
+        data: { status: 'DISMISSED', reviewedBy: session.user.id },
+      }),
+      prisma.auditLog.create({
+        data: {
+          action: 'JOB_OFFER_REPORTS_CLEARED',
+          resource: 'JobOffer',
+          resourceId: jobId,
+          userId: session.user.id,
+          oldValues: { pendingReports },
+          newValues: { pendingReports: 0 },
+        },
+      }),
+    ])
 
     revalidatePath('/admin/empleos')
     return { success: true }
