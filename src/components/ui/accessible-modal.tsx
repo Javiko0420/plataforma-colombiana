@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, ReactNode, RefObject, useEffect, useRef } from 'react'
+import { Fragment, ReactNode, RefObject, useEffect, useId, useRef } from 'react'
 import { Dialog, Transition } from '@headlessui/react'
 import { XMarkIcon } from '@heroicons/react/24/outline'
 import { FocusManagement, ScreenReader } from '@/lib/accessibility'
@@ -44,6 +44,8 @@ export function AccessibleModal({
 }: AccessibleModalProps) {
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const modalRef = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  const descriptionId = useId()
 
   // Store previous focus when modal opens
   useEffect(() => {
@@ -144,15 +146,15 @@ export function AccessibleModal({
                 }}
                 role="dialog"
                 aria-modal="true"
-                aria-labelledby="modal-title"
-                aria-describedby={description ? "modal-description" : undefined}
+                aria-labelledby={titleId}
+                aria-describedby={description ? descriptionId : undefined}
               >
                 {/* Header */}
                 <div className={`flex items-center mb-4 ${icon ? 'gap-3' : 'justify-between'}`}>
                   {icon}
                   <Dialog.Title
                     as="h2"
-                    id="modal-title"
+                    id={titleId}
                     className="min-w-0 leading-6 break-words"
                     style={{ fontFamily: 'var(--lh-font)', fontSize: 18, fontWeight: 600, letterSpacing: '-.015em', color: 'var(--lh-fg)' }}
                   >
@@ -180,7 +182,7 @@ export function AccessibleModal({
                 {/* Description */}
                 {description && (
                   <Dialog.Description
-                    id="modal-description"
+                    id={descriptionId}
                     className="text-sm mb-4 whitespace-pre-line break-words"
                     style={{ color: 'var(--lh-fg2)' }}
                   >

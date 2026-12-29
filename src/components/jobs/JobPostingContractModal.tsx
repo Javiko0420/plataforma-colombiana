@@ -38,7 +38,8 @@ export default function JobPostingContractModal({
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden'
-      const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+      // defaultPrevented: a dialog shown on top already handled this Escape.
+      const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) onClose() }
       window.addEventListener('keydown', onKey)
       return () => {
         document.body.style.overflow = ''

@@ -26,9 +26,12 @@ interface DialogContextValue {
   notify: (options: NotifyOptions) => Promise<void>
 }
 
+type DialogRequest = Omit<DialogState, 'id'>
+
 type DialogTone = NonNullable<ConfirmOptions['tone'] | NotifyOptions['tone']>
 
 interface DialogState {
+  id: number
   kind: 'confirm' | 'notify'
   title: string
   description?: string
@@ -64,6 +67,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)
   // Kept after closing so the content stays visible during the exit transition.
   const [dialog, setDialog] = useState<DialogState | null>(null)
+  const nextIdRef = useRef(0)
   const resolveRef = useRef<((confirmed: boolean) => void) | null>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const confirmRef = useRef<HTMLButtonElement>(null)
@@ -76,12 +80,13 @@ export function DialogProvider({ children }: { children: ReactNode }) {
     resolve(confirmed)
   }, [])
 
-  const open = useCallback((next: DialogState) => {
+  const open = useCallback((next: DialogRequest) => {
     // A dialog replaced by another one counts as dismissed.
     resolveRef.current?.(false)
     return new Promise<boolean>((resolve) => {
       resolveRef.current = resolve
-      setDialog(next)
+      nextIdRef.current += 1
+      setDialog({ ...next, id: nextIdRef.current })
       setIsOpen(true)
     })
   }, [])
@@ -102,7 +107,9 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   return (
     <DialogContext.Provider value={value}>
       {children}
+      {/* The key remounts the modal so consecutive dialogs reset their focus. */}
       <AccessibleModal
+        key={dialog?.id ?? 0}
         isOpen={isOpen}
         onClose={dismiss}
         title={dialog?.title ?? ''}

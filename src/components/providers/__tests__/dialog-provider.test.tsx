@@ -12,6 +12,9 @@ vi.mock('@/app/(main)/eventos/actions', () => actions)
 
 import { DialogProvider, useDialog } from '@/components/providers/dialog-provider'
 import UserEvents from '@/components/eventos/UserEvents'
+import EventPostingContractModal from '@/components/eventos/EventPostingContractModal'
+import JobPostingContractModal from '@/components/jobs/JobPostingContractModal'
+import { AccessibleModal } from '@/components/ui/accessible-modal'
 
 const onResult = vi.fn()
 
@@ -29,7 +32,7 @@ function Harness() {
       <button
         onClick={async () => {
           const first = await confirm({ title: 'Paso 1' })
-          onResult(first && (await confirm({ title: 'Paso 2' })))
+          onResult(first && (await confirm({ title: 'Paso 2', tone: 'danger' })))
         }}
       >
         dos pasos
@@ -93,6 +96,9 @@ describe('useDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
     await screen.findByText('Paso 2')
     expect(onResult).not.toHaveBeenCalled()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancelar' })))
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancelar' }))
     await user.click(screen.getByRole('button', { name: 'Confirmar' }))
     await waitFor(() => expect(onResult).toHaveBeenCalledWith(true))
   })
@@ -104,6 +110,45 @@ describe('useDialog', () => {
     expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull()
     await user.click(ok)
     await waitFor(() => expect(onResult).toHaveBeenCalledWith('cerrado'))
+  })
+})
+
+describe('stacked modals', () => {
+  it.each([
+    ['event', EventPostingContractModal],
+    ['job', JobPostingContractModal],
+  ])('Escape closes only the message shown over the %s terms', async (_name, ContractModal) => {
+    const onClose = vi.fn()
+    function Stacked() {
+      const { notify } = useDialog()
+      return (
+        <>
+          <button onClick={() => void notify({ title: 'Error al aceptar' })}>fallar</button>
+          <ContractModal isOpen onClose={onClose} onAccept={vi.fn()} />
+        </>
+      )
+    }
+    render(<DialogProvider><Stacked /></DialogProvider>)
+    const user = userEvent.setup()
+    await user.click(screen.getByText('fallar'))
+    await screen.findByRole('button', { name: 'Entendido' })
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Entendido' })).toBeNull())
+    expect(onClose).not.toHaveBeenCalled()
+    await user.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives every modal its own title id', async () => {
+    render(
+      <>
+        <AccessibleModal isOpen onClose={vi.fn()} title="Uno" description="a"><button>1</button></AccessibleModal>
+        <AccessibleModal isOpen onClose={vi.fn()} title="Dos" description="b"><button>2</button></AccessibleModal>
+      </>,
+    )
+    const [one, two] = [await screen.findByText('Uno'), await screen.findByText('Dos')]
+    expect(one.id).toBeTruthy()
+    expect(one.id).not.toBe(two.id)
   })
 })
 
