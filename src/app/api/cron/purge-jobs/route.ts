@@ -1,13 +1,17 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { isAuthorizedCronRequest } from '@/lib/cron-auth';
+import { keepRateLimitStoreAlive } from '@/lib/rate-limit';
 import { refreshDefaultStandings } from '@/lib/refresh-sports-standings';
 
 export async function GET(req: Request) {
   // Verificación del token del Cron de Vercel
-  const authHeader = req.headers.get('authorization');
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCronRequest(req)) {
     return new Response('Acceso no autorizado al sistema', { status: 401 });
   }
+
+  // Antes de la limpieza: debe ejecutarse aunque falle la base de datos.
+  const rateLimitStore = await keepRateLimitStoreAlive();
 
   // Calcular la fecha límite de retención (30 días atrás)
   const retentionLimit = new Date();
@@ -34,6 +38,7 @@ export async function GET(req: Request) {
       message: 'Protocolo de purga completado.',
       recordsDeleted: purgeResult.count,
       standings,
+      rateLimitStore,
     });
   } catch (error) {
     console.error('Fallo en el protocolo de purga:', error);

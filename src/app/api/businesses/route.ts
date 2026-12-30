@@ -11,7 +11,7 @@ import { logger } from '@/lib/logger'
 import { businessSchema } from '@/lib/validations/business'
 import { IMAGE_URL_ERROR, areImageUrlsAllowed } from '@/lib/cloudinary'
 import { z } from 'zod'
-import { Category } from '@prisma/client'
+import { Category, type Prisma } from '@prisma/client'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit
 
     // Build dynamic where clause
-    const where: any = {
+    const where: Prisma.BusinessWhereInput = {
       isActive: true,
     }
 
