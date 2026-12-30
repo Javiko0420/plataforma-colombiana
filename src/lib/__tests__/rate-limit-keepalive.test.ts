@@ -45,6 +45,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllEnvs()
   vi.restoreAllMocks()
 })
@@ -78,6 +79,17 @@ describe('daily rate limit store keepalive', () => {
       expect.stringContaining('Rate limit store unreachable'),
       expect.anything(),
     )
+  })
+
+  it('gives up on a store that never answers', async () => {
+    configureStore()
+    vi.useFakeTimers()
+    mocks.set.mockReturnValue(new Promise(() => {}))
+    const pending = runCron()
+    await vi.waitFor(() => expect(mocks.set).toHaveBeenCalled())
+    await vi.advanceTimersByTimeAsync(10_000)
+
+    expect(await (await pending).json()).toMatchObject({ recordsDeleted: 2, rateLimitStore: 'failed' })
   })
 
   it('reports a missing configuration as disabled', async () => {
