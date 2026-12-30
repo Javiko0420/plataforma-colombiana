@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { keepRateLimitStoreAlive } from '@/lib/rate-limit';
 import { refreshDefaultStandings } from '@/lib/refresh-sports-standings';
 
 export async function GET(req: Request) {
@@ -8,6 +9,9 @@ export async function GET(req: Request) {
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return new Response('Acceso no autorizado al sistema', { status: 401 });
   }
+
+  // Antes de la limpieza: debe ejecutarse aunque falle la base de datos.
+  const rateLimitStore = await keepRateLimitStoreAlive();
 
   // Calcular la fecha límite de retención (30 días atrás)
   const retentionLimit = new Date();
@@ -34,6 +38,7 @@ export async function GET(req: Request) {
       message: 'Protocolo de purga completado.',
       recordsDeleted: purgeResult.count,
       standings,
+      rateLimitStore,
     });
   } catch (error) {
     console.error('Fallo en el protocolo de purga:', error);
