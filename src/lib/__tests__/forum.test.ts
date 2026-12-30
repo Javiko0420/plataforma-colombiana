@@ -64,11 +64,13 @@ describe('Forum Functions', () => {
           name: 'Foro Diario 1',
           description: 'Test forum',
           slug: 'daily-1-2024-01-01',
-          topic: 'DAILY_1',
+          topic: 'DAILY_1' as const,
           startDate: new Date('2024-01-01T00:00:00Z'),
           endDate: new Date('2024-01-01T23:59:59Z'),
           isActive: true,
           isArchived: false,
+          createdAt: new Date('2024-01-01T00:00:00Z'),
+          updatedAt: new Date('2024-01-01T00:00:00Z'),
           _count: { posts: 10 },
         },
       ];
@@ -76,7 +78,7 @@ describe('Forum Functions', () => {
       const { prisma } = await import('@/lib/prisma');
       const { getActiveForums } = await import('@/lib/forum');
 
-      vi.mocked(prisma.forum.findMany).mockResolvedValue(mockForums as any);
+      vi.mocked(prisma.forum.findMany, { partial: true }).mockResolvedValue(mockForums);
 
       const result = await getActiveForums();
 
@@ -114,9 +116,9 @@ describe('Forum Functions', () => {
         },
       };
 
-      vi.mocked(prisma.user.findUnique).mockResolvedValue(mockUser as any);
-      vi.mocked(prisma.forum.findUnique).mockResolvedValue(mockForum as any);
-      vi.mocked(prisma.forumPost.create).mockResolvedValue(mockPost as any);
+      vi.mocked(prisma.user.findUnique, { partial: true }).mockResolvedValue(mockUser);
+      vi.mocked(prisma.forum.findUnique, { partial: true }).mockResolvedValue(mockForum);
+      vi.mocked(prisma.forumPost.create, { partial: true }).mockResolvedValue(mockPost);
 
       const result = await createPost({
         content: 'Test post',
@@ -138,7 +140,7 @@ describe('Forum Functions', () => {
         nickname: 'testuser',
       };
 
-      vi.mocked(prisma.user.findUnique).mockResolvedValue(mockUser as any);
+      vi.mocked(prisma.user.findUnique, { partial: true }).mockResolvedValue(mockUser);
 
       await expect(
         createPost({
@@ -185,7 +187,7 @@ describe('Forum Functions', () => {
         nickname: null,
       };
 
-      vi.mocked(prisma.user.findUnique).mockResolvedValue(mockUser as any);
+      vi.mocked(prisma.user.findUnique, { partial: true }).mockResolvedValue(mockUser);
 
       await expect(
         createPost({
@@ -202,6 +204,7 @@ describe('Forum Functions', () => {
       const { prisma } = await import('@/lib/prisma');
       const { likePost } = await import('@/lib/forum');
 
+      const openPost = { id: 'post1', forum: { isActive: true } };
       const mockPost = {
         id: 'post1',
         likesCount: 5,
@@ -212,11 +215,11 @@ describe('Forum Functions', () => {
         },
       };
 
-      vi.mocked(prisma.forumPost.findUnique).mockResolvedValue({ forum: { isActive: true } } as any);
-      vi.mocked(prisma.forumPost.update).mockResolvedValue(mockPost as any);
-      vi.mocked(prisma.user.update).mockResolvedValue({} as any);
+      vi.mocked(prisma.forumPost.findUnique, { partial: true }).mockResolvedValue(openPost);
+      vi.mocked(prisma.forumPost.update, { partial: true }).mockResolvedValue(mockPost);
+      vi.mocked(prisma.user.update, { partial: true }).mockResolvedValue({});
 
-      const result = await likePost('post1', 'user2');
+      await likePost('post1', 'user2');
 
       expect(prisma.forumPost.update).toHaveBeenCalledWith({
         where: { id: 'post1' },
@@ -238,7 +241,7 @@ describe('Forum Functions', () => {
 
       const mockReport = {
         id: 'report1',
-        reason: 'SPAM',
+        reason: 'SPAM' as const,
         reporterId: 'user1',
         postId: 'post1',
       };
@@ -250,11 +253,11 @@ describe('Forum Functions', () => {
       };
 
       vi.mocked(prisma.report.findFirst).mockResolvedValue(null);
-      vi.mocked(prisma.report.create).mockResolvedValue(mockReport as any);
-      vi.mocked(prisma.forumPost.update).mockResolvedValue(mockPost as any);
+      vi.mocked(prisma.report.create, { partial: true }).mockResolvedValue(mockReport);
+      vi.mocked(prisma.forumPost.update, { partial: true }).mockResolvedValue(mockPost);
 
       const result = await createReport({
-        reason: 'SPAM' as any,
+        reason: 'SPAM',
         reporterId: 'user1',
         postId: 'post1',
       });
@@ -274,13 +277,13 @@ describe('Forum Functions', () => {
       };
 
       vi.mocked(prisma.report.findFirst).mockResolvedValue(null);
-      vi.mocked(prisma.report.create).mockResolvedValue({} as any);
-      vi.mocked(prisma.forumPost.update)
-        .mockResolvedValueOnce(mockPost as any)
-        .mockResolvedValueOnce({ ...mockPost, isFlagged: true } as any);
+      vi.mocked(prisma.report.create, { partial: true }).mockResolvedValue({});
+      vi.mocked(prisma.forumPost.update, { partial: true })
+        .mockResolvedValueOnce(mockPost)
+        .mockResolvedValueOnce({ ...mockPost, isFlagged: true });
 
       await createReport({
-        reason: 'SPAM' as any,
+        reason: 'SPAM',
         reporterId: 'user1',
         postId: 'post1',
       });
@@ -298,11 +301,11 @@ describe('Forum Functions', () => {
         postId: 'post1',
       };
 
-      vi.mocked(prisma.report.findFirst).mockResolvedValue(existingReport as any);
+      vi.mocked(prisma.report.findFirst, { partial: true }).mockResolvedValue(existingReport);
 
       await expect(
         createReport({
-          reason: 'SPAM' as any,
+          reason: 'SPAM',
           reporterId: 'user1',
           postId: 'post1',
         })
@@ -323,7 +326,7 @@ describe('Forum Functions', () => {
       };
 
       vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
-      vi.mocked(prisma.user.update).mockResolvedValue(mockUser as any);
+      vi.mocked(prisma.user.update, { partial: true }).mockResolvedValue(mockUser);
 
       const result = await updateUserNickname('user1', 'newnickname');
 
@@ -351,7 +354,7 @@ describe('Forum Functions', () => {
         nickname: 'taken',
       };
 
-      vi.mocked(prisma.user.findUnique).mockResolvedValue(existingUser as any);
+      vi.mocked(prisma.user.findUnique, { partial: true }).mockResolvedValue(existingUser);
 
       await expect(
         updateUserNickname('user1', 'taken')
