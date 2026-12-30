@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { isAuthorizedCronRequest } from '@/lib/cron-auth';
 import { refreshDefaultStandings } from '@/lib/refresh-sports-standings';
 
 export async function GET(req: Request) {
   // Verificación del token del Cron de Vercel
-  const authHeader = req.headers.get('authorization');
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCronRequest(req)) {
     return new Response('Acceso no autorizado al sistema', { status: 401 });
   }
 
