@@ -105,6 +105,9 @@ rules. Use this file for repository-specific facts; communicate in Spanish.
   data during prerendering. Run it only in an appropriately isolated environment.
 - Vitest/build/typecheck can write caches/generated files. Static audits must
   not execute them when no writes have been authorized.
+- Local and Preview use a Neon branch separate from production; see "Base de
+  datos de desarrollo" in `DEVELOPMENT.md`. `db:seed` only previews unless given
+  `--apply`, and refuses databases it did not create.
 - `db:migrate`, `db:reset`, `forums:init`, purges and normalization with `--apply`
   can modify data. Do not run them, production commands, deploys, commits or
   pushes without the authorization required by the user and global rules.

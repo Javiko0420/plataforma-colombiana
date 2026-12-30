@@ -116,6 +116,36 @@ export async function checkRateLimit(
   }
 }
 
+export type RateLimitStoreStatus = 'ok' | 'failed' | 'disabled'
+
+/** Cubre los reintentos del cliente (~5 s) sin dejar que Redis retenga el cron. */
+const KEEPALIVE_TIMEOUT_MS = 10_000
+
+/**
+ * Escribe una clave fija para que la base cuente como activa: Upstash borra las
+ * bases del plan gratuito que pasan unos 30 días sin peticiones, y sin ella los
+ * límites quedan desactivados (fail-open). La llama el cron diario; nunca lanza.
+ */
+export async function keepRateLimitStoreAlive(): Promise<RateLimitStoreStatus> {
+  if (!redis) return 'disabled'
+
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([
+      redis.set('rl:keepalive', new Date().toISOString()),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Keepalive timed out')), KEEPALIVE_TIMEOUT_MS)
+      }),
+    ])
+    return 'ok'
+  } catch (error) {
+    logger.error('Rate limit store unreachable; rate limits are not being enforced', { error })
+    return 'failed'
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /** Headers estándar para una respuesta 429. */
 export function rateLimitHeaders(result: RateLimitResult): Record<string, string> {
   return {
