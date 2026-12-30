@@ -116,6 +116,25 @@ export async function checkRateLimit(
   }
 }
 
+export type RateLimitStoreStatus = 'ok' | 'failed' | 'disabled'
+
+/**
+ * Escribe una clave fija para que la base cuente como activa: Upstash borra las
+ * bases del plan gratuito que pasan unos 30 días sin peticiones, y sin ella los
+ * límites quedan desactivados (fail-open). La llama el cron diario; nunca lanza.
+ */
+export async function keepRateLimitStoreAlive(): Promise<RateLimitStoreStatus> {
+  if (!redis) return 'disabled'
+
+  try {
+    await redis.set('rl:keepalive', new Date().toISOString())
+    return 'ok'
+  } catch (error) {
+    logger.error('Rate limit store unreachable; rate limits are not being enforced', { error })
+    return 'failed'
+  }
+}
+
 /** Headers estándar para una respuesta 429. */
 export function rateLimitHeaders(result: RateLimitResult): Record<string, string> {
   return {
