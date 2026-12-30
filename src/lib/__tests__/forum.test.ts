@@ -212,6 +212,7 @@ describe('Forum Functions', () => {
         },
       };
 
+      vi.mocked(prisma.forumPost.findUnique).mockResolvedValue({ forum: { isActive: true } } as any);
       vi.mocked(prisma.forumPost.update).mockResolvedValue(mockPost as any);
       vi.mocked(prisma.user.update).mockResolvedValue({} as any);
 
