@@ -16,6 +16,7 @@
     "db:generate": "npx prisma generate",
     "db:studio": "npx prisma studio",
     "db:reset": "npx prisma migrate reset",
+    "db:seed": "npx tsx --env-file=.env.local scripts/seed-dev.ts",
     "forums:init": "npx tsx scripts/init-forums.ts",
     "db:normalize-categories": "npx tsx --env-file=.env.local scripts/normalize-categories.ts"
   },
