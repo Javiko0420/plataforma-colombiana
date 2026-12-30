@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client'
 import { describe, expect, it } from 'vitest'
 import { canAccessAdmin } from '../../src/lib/admin-policy'
 import {
@@ -5,7 +6,7 @@ import {
   eventCategoryValues,
   jobCategoryValues,
 } from '../../src/lib/constants/categories'
-import { buildSeedData, getSeedTargetProblem, SEED_ADMIN_ID, SEED_ID_PREFIX } from '../seed-dev-data'
+import { buildSeedData, getSeedTargetProblem, SEED_ID_PREFIX } from '../seed-dev-data'
 
 const NOW = new Date('2026-12-30T02:00:00.000Z')
 const HASH = 'synthetic-hash'
@@ -14,16 +15,36 @@ const tables: { id: string }[][] = Object.values(data)
 
 describe('getSeedTargetProblem', () => {
   it('refuses a database that has users but was never seeded', () => {
-    expect(getSeedTargetProblem({ userCount: 1, hasSeedAdmin: false })).toMatch(/users/)
+    expect(getSeedTargetProblem({ userCount: 1, seedUserCount: 0 })).toMatch(/users/)
   })
 
   it('accepts an empty database and one seeded before', () => {
-    expect(getSeedTargetProblem({ userCount: 0, hasSeedAdmin: false })).toBeNull()
-    expect(getSeedTargetProblem({ userCount: 12, hasSeedAdmin: true })).toBeNull()
+    expect(getSeedTargetProblem({ userCount: 0, seedUserCount: 0 })).toBeNull()
+    expect(getSeedTargetProblem({ userCount: 12, seedUserCount: 1 })).toBeNull()
   })
 })
 
 describe('buildSeedData', () => {
+  // Running the seed again only resets the columns a row spells out.
+  it.each([
+    ['User', data.users],
+    ['Business', data.businesses],
+    ['Review', data.reviews],
+    ['JobOffer', data.jobOffers],
+    ['Event', data.events],
+    ['Forum', data.forums],
+    ['ForumPost', data.forumPosts],
+    ['ForumComment', data.forumComments],
+    ['Report', data.reports],
+  ])('resets every %s column that has a fixed default or marks a deletion', (name, rows) => {
+    const model = Prisma.dmmf.datamodel.models.find((candidate) => candidate.name === name)
+    const columns = (model?.fields ?? [])
+      .filter((field) => (field.hasDefaultValue && typeof field.default !== 'object') || field.name === 'deletedAt')
+      .map((field) => field.name)
+    expect(columns.length).toBeGreaterThan(0)
+    for (const row of rows) expect(Object.keys(row)).toEqual(expect.arrayContaining(columns))
+  })
+
   it('gives every row a unique id that marks it as synthetic', () => {
     for (const rows of tables) {
       const ids = rows.map((row) => row.id)
@@ -35,7 +56,7 @@ describe('buildSeedData', () => {
 
   it('only grants admin access to the staff accounts', () => {
     const staff = data.users.filter((user) => canAccessAdmin(user)).map((user) => user.id)
-    expect(staff).toEqual([SEED_ADMIN_ID, 'seed-moderator'])
+    expect(staff).toEqual(['seed-admin', 'seed-moderator'])
   })
 
   it('never uses an address that could reach a real person', () => {

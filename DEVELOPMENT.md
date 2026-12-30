@@ -82,8 +82,8 @@ npm run db:seed -- --apply  # carga los datos ficticios
 ```
 
 El script solo acepta una base vacía o una que ya haya sembrado antes, así que
-rechaza producción. Se puede repetir: restablece las filas `seed-*` (incluidas
-las fechas de eventos y empleos) y no toca lo demás.
+rechaza producción. Se puede repetir: restablece el contenido, las fechas y el
+estado de moderación de las filas `seed-*`, y no toca lo demás.
 
 Una rama schema-only nueva tiene vacío el historial de Prisma. Antes de usar
 `migrate deploy` en ella, registra cada carpeta de `prisma/migrations` que ya

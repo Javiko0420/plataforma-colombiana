@@ -7,20 +7,20 @@ import { LEGAL_VERSIONS } from '../src/lib/legal'
  */
 
 export const SEED_ID_PREFIX = 'seed-'
-export const SEED_ADMIN_ID = 'seed-admin'
 
 export interface SeedTarget {
   userCount: number
-  hasSeedAdmin: boolean
+  /** Users whose id starts with SEED_ID_PREFIX; generated ids never do. */
+  seedUserCount: number
 }
 
 /**
  * Only an empty database, or one this script already seeded, is a valid target.
- * Production has users and no seed admin, so it is refused without relying on
+ * Production has users and no seed accounts, so it is refused without relying on
  * host names or environment variables being configured correctly.
  */
-export function getSeedTargetProblem({ userCount, hasSeedAdmin }: SeedTarget): string | null {
-  if (userCount === 0 || hasSeedAdmin) return null
+export function getSeedTargetProblem({ userCount, seedUserCount }: SeedTarget): string | null {
+  if (userCount === 0 || seedUserCount > 0) return null
   return `The database already has ${userCount} users and was not created by this script.`
 }
 
@@ -40,6 +40,19 @@ export interface SeedData {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
+
+// Rows spell out the columns that moderation and admin tools change, even when
+// they match the schema default, so that running the seed again resets them.
+const CLEAN_REVIEW = { status: 'VISIBLE', reportCount: 0 } as const
+const CLEAN_FORUM_CONTENT = {
+  isEdited: false,
+  isDeleted: false,
+  deletedAt: null,
+  isFlagged: false,
+  flagReason: null,
+  likesCount: 0,
+  reportsCount: 0,
+} as const
 
 export function buildSeedData(now: Date, passwordHash: string): SeedData {
   const daysFromNow = (days: number): Date => new Date(now.getTime() + days * DAY_MS)
@@ -73,6 +86,7 @@ export function buildSeedData(now: Date, passwordHash: string): SeedData {
     // Running the seed again also unlocks the accounts.
     isActive: true,
     isBanned: false,
+    reputation: 0,
     loginAttempts: 0,
     lockedUntil: null,
   })
@@ -99,6 +113,10 @@ export function buildSeedData(now: Date, passwordHash: string): SeedData {
     images: [],
     ownerId: 'seed-owner',
     isActive: true,
+    isVerified: false,
+    plan: 'FREE',
+    ranking: 0,
+    adminNotes: null,
     moderationStatus: 'APPROVED',
     ...extra,
   })
@@ -123,6 +141,8 @@ export function buildSeedData(now: Date, passwordHash: string): SeedData {
     email: 'empleos@example.com',
     expiresAt: daysFromNow(expiresInDays),
     deletedAt: null,
+    isVerified: false,
+    reportCount: 0,
     userId: 'seed-owner',
   })
 
@@ -144,6 +164,7 @@ export function buildSeedData(now: Date, passwordHash: string): SeedData {
     ticketLink: ticketPrice === null ? null : 'https://example.com/entradas',
     description,
     isHidden: false,
+    ranking: 0,
     userId: 'seed-owner',
   })
 
@@ -189,11 +210,11 @@ export function buildSeedData(now: Date, passwordHash: string): SeedData {
         'Negocio ficticio pendiente de moderación.', { moderationStatus: 'PENDING' }),
     ],
     reviews: [
-      { id: 'seed-review-1', businessId: 'seed-business-arepas-del-rio', userId: 'seed-user', rating: 5,
+      { ...CLEAN_REVIEW, id: 'seed-review-1', businessId: 'seed-business-arepas-del-rio', userId: 'seed-user', rating: 5,
         comment: 'Muy buena atención y las arepas llegaron calientes.' },
-      { id: 'seed-review-2', businessId: 'seed-business-arepas-del-rio', userId: 'seed-user2', rating: 4,
+      { ...CLEAN_REVIEW, id: 'seed-review-2', businessId: 'seed-business-arepas-del-rio', userId: 'seed-user2', rating: 4,
         comment: 'Rico todo, aunque el fin de semana hay fila.' },
-      { id: 'seed-review-3', businessId: 'seed-business-cafe-la-montana', userId: 'seed-user', rating: 5,
+      { ...CLEAN_REVIEW, id: 'seed-review-3', businessId: 'seed-business-cafe-la-montana', userId: 'seed-user', rating: 5,
         comment: 'El mejor pandebono que he probado en Melbourne.' },
     ],
     jobOffers: [
@@ -225,26 +246,26 @@ export function buildSeedData(now: Date, passwordHash: string): SeedData {
       forum('sala-tramites', 'Trámites y vida diaria (prueba)', 'DAILY_2', 'Vivienda, visas, estudio y trabajo.'),
     ],
     forumPosts: [
-      { id: 'seed-post-1', forumId: 'seed-forum-sala-general', authorId: 'seed-user', likesCount: 6,
+      { ...CLEAN_FORUM_CONTENT, id: 'seed-post-1', forumId: 'seed-forum-sala-general', authorId: 'seed-user', likesCount: 6,
         content: '¿Dónde consiguen buena panela y harina de maíz en Brisbane?' },
-      { id: 'seed-post-2', forumId: 'seed-forum-sala-general', authorId: 'seed-user2', likesCount: 3,
+      { ...CLEAN_FORUM_CONTENT, id: 'seed-post-2', forumId: 'seed-forum-sala-general', authorId: 'seed-user2', likesCount: 3,
         content: 'Estamos armando un partido de fútbol los domingos. ¿Quién se apunta?' },
-      { id: 'seed-post-3', forumId: 'seed-forum-sala-tramites', authorId: 'seed-owner', likesCount: 4,
+      { ...CLEAN_FORUM_CONTENT, id: 'seed-post-3', forumId: 'seed-forum-sala-tramites', authorId: 'seed-owner', likesCount: 4,
         content: '¿Qué documentos les pidieron para arrendar su primer apartamento?' },
     ],
     forumComments: [
-      { id: 'seed-comment-1', postId: 'seed-post-1', authorId: 'seed-user2',
+      { ...CLEAN_FORUM_CONTENT, id: 'seed-comment-1', postId: 'seed-post-1', authorId: 'seed-user2',
         content: 'En los mercados del fin de semana casi siempre hay.' },
-      { id: 'seed-comment-2', postId: 'seed-post-1', authorId: 'seed-owner',
+      { ...CLEAN_FORUM_CONTENT, id: 'seed-comment-2', postId: 'seed-post-1', authorId: 'seed-owner',
         content: 'También se consigue en tiendas latinas en línea.' },
-      { id: 'seed-comment-3', postId: 'seed-post-3', authorId: 'seed-user',
+      { ...CLEAN_FORUM_CONTENT, id: 'seed-comment-3', postId: 'seed-post-3', authorId: 'seed-user',
         content: 'A mí me pidieron identificación, ingresos y una referencia.' },
     ],
     // Pending reports so the moderation views have something to review.
     reports: [
-      { id: 'seed-report-job', reason: 'MISINFORMATION', status: 'PENDING', reporterId: 'seed-user',
+      { id: 'seed-report-job', reason: 'MISINFORMATION', status: 'PENDING', reviewedBy: null, reviewNote: null, reporterId: 'seed-user',
         jobOfferId: 'seed-job-ventas', details: 'Reporte ficticio: el salario no coincide con lo ofrecido.' },
-      { id: 'seed-report-event', reason: 'SPAM', status: 'PENDING', reporterId: 'seed-user2',
+      { id: 'seed-report-event', reason: 'SPAM', status: 'PENDING', reviewedBy: null, reviewNote: null, reporterId: 'seed-user2',
         eventId: 'seed-event-networking', details: 'Reporte ficticio: evento publicado varias veces.' },
     ],
   }

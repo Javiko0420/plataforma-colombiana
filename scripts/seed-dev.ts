@@ -5,13 +5,14 @@
  *   npm run db:seed -- --apply  # writes the data
  *
  * Needs SEED_PASSWORD (12+ characters): the password of every seed account.
- * Safe to run again: it resets the seed rows and leaves everything else alone.
+ * Safe to run again: it resets the content and moderation state of the
+ * seed rows and leaves everything else alone.
  */
 
 import { PrismaClient } from '@prisma/client'
 import { withConnectionDefaults } from '../src/lib/database-url'
 import { PasswordSecurity } from '../src/lib/password-security'
-import { buildSeedData, getSeedTargetProblem, SEED_ADMIN_ID } from './seed-dev-data'
+import { buildSeedData, getSeedTargetProblem, SEED_ID_PREFIX } from './seed-dev-data'
 
 const MIN_PASSWORD_LENGTH = 12
 
@@ -22,13 +23,13 @@ async function main(): Promise<void> {
 
   const prisma = new PrismaClient({ datasourceUrl: databaseUrl, log: [] })
   try {
-    const [userCount, seedAdmin] = await Promise.all([
+    const [userCount, seedUserCount] = await Promise.all([
       prisma.user.count(),
-      prisma.user.findUnique({ where: { id: SEED_ADMIN_ID }, select: { id: true } }),
+      prisma.user.count({ where: { id: { startsWith: SEED_ID_PREFIX } } }),
     ])
     console.log(`Target: ${new URL(databaseUrl).hostname} (${userCount} users)`)
 
-    const problem = getSeedTargetProblem({ userCount, hasSeedAdmin: seedAdmin !== null })
+    const problem = getSeedTargetProblem({ userCount, seedUserCount })
     if (problem) throw new Error(`Refusing to seed. ${problem}`)
 
     if (!apply) {
