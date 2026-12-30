@@ -7,8 +7,10 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { parseEventDate } from '@/lib/event-time'
 import { logger } from '@/lib/logger'
 import { getAuthUserId } from '@/lib/get-auth-user'
+import { IMAGE_URL_ERROR, isOptionalImageUrlAllowed } from '@/lib/cloudinary'
 
 const URL_SHORTENER_REGEX =
   /(https?:\/\/)?(bit\.ly|tinyurl\.com|cutt\.ly|t\.co|goo\.gl|ow\.ly|is\.gd|buff\.ly|shorte\.st)\//i
@@ -128,8 +130,12 @@ export async function PUT(
       )
     }
 
+    if (!isOptionalImageUrlAllowed(imageUrl, [existingEvent.imageUrl])) {
+      return NextResponse.json({ success: false, error: IMAGE_URL_ERROR }, { status: 400 })
+    }
+
     if (eventDate !== undefined) {
-      const parsed = new Date(eventDate)
+      const parsed = parseEventDate(eventDate)
       if (isNaN(parsed.getTime()) || parsed <= new Date()) {
         return NextResponse.json(
           { success: false, error: 'La fecha del evento debe ser en el futuro.' },
@@ -144,7 +150,7 @@ export async function PUT(
         ...(title !== undefined && { title }),
         ...(description !== undefined && { description }),
         ...(category !== undefined && { category }),
-        ...(eventDate !== undefined && { eventDate: new Date(eventDate) }),
+        ...(eventDate !== undefined && { eventDate: parseEventDate(eventDate) }),
         ...(location !== undefined && { location }),
         ...(imageUrl !== undefined && { imageUrl }),
         ...(ticketLink !== undefined && { ticketLink }),

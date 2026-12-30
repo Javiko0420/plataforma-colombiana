@@ -5,10 +5,13 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { eventNow, parseEventDate } from '@/lib/event-time'
 import { logger } from '@/lib/logger'
 import { getAuthUserId } from '@/lib/get-auth-user'
 import { checkRateLimit, rateLimitHeaders } from '@/lib/rate-limit'
+import { IMAGE_URL_ERROR, isOptionalImageUrlAllowed } from '@/lib/cloudinary'
 import { EVENT_CATEGORIES, eventCategoryValues, isValidCategory } from '@/lib/constants/categories'
 
 const URL_SHORTENER_REGEX = /(https?:\/\/)?(bit\.ly|tinyurl\.com|cutt\.ly|t\.co|goo\.gl|ow\.ly|is\.gd|buff\.ly|shorte\.st)\//i
@@ -36,8 +39,8 @@ export async function GET(request: NextRequest) {
     const limit = Math.min(50, Math.max(1, parseInt(searchParams.get('limit') || '20')))
     const skip = (page - 1) * limit
 
-    const where: any = {
-      eventDate: { gte: new Date() },
+    const where: Prisma.EventWhereInput = {
+      eventDate: { gte: eventNow() },
       isHidden: false,
     }
 
@@ -148,7 +151,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Validar que eventDate sea una fecha futura válida
-    const parsedDate = new Date(eventDate)
+    const parsedDate = parseEventDate(eventDate)
     if (isNaN(parsedDate.getTime())) {
       return NextResponse.json(
         { success: false, error: 'eventDate no es una fecha válida (use formato ISO).' },
@@ -176,6 +179,11 @@ export async function POST(request: NextRequest) {
         { success: false, error: 'El enlace de tickets no puede contener acortadores de URL.' },
         { status: 400 }
       )
+    }
+
+    // Solo imágenes subidas a nuestra cuenta de Cloudinary
+    if (!isOptionalImageUrlAllowed(imageUrl, [])) {
+      return NextResponse.json({ success: false, error: IMAGE_URL_ERROR }, { status: 400 })
     }
 
     const event = await prisma.event.create({

@@ -7,16 +7,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { refreshDefaultStandings } from '@/lib/refresh-sports-standings'
 import { logger } from '@/lib/logger'
+import { isAuthorizedCronRequest } from '@/lib/cron-auth'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 export async function POST(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization')
-    const cronSecret = process.env.CRON_SECRET
-
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+    if (!isAuthorizedCronRequest(request)) {
       logger.warn('Unauthorized sports standings cron attempt', {
         ip: request.headers.get('x-forwarded-for'),
       })

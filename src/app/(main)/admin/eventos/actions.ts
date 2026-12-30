@@ -2,7 +2,10 @@
 
 import { getAuthorizedAdminSession } from '@/lib/admin-auth'
 import { prisma } from '@/lib/prisma'
+import { parseEventDate } from '@/lib/event-time'
 import { revalidatePath } from 'next/cache'
+import { IMAGE_URL_ERROR, isOptionalImageUrlAllowed } from '@/lib/cloudinary'
+import { EVENT_UPDATE_ERROR, eventUpdateSchema, type EventUpdateInput } from '@/lib/validations/event'
 
 /** Verifica que el usuario tenga rol ADMIN o MODERATOR */
 async function verifyAdmin() {
@@ -48,18 +51,15 @@ export async function getAdminEvents() {
 /** Edita un evento como admin/moderador (se registra en auditoría) */
 export async function adminUpdateEvent(
   eventId: string,
-  data: {
-    title?: string
-    description?: string
-    category?: string
-    eventDate?: string | Date
-    location?: string
-    imageUrl?: string | null
-    ticketLink?: string | null
-    ticketPrice?: number | null
-  }
+  input: EventUpdateInput
 ) {
   const session = await verifyAdmin()
+
+  const parsed = eventUpdateSchema.safeParse(input)
+  if (!parsed.success) {
+    return { success: false, error: EVENT_UPDATE_ERROR }
+  }
+  const data = parsed.data
 
   try {
     const previous = await prisma.event.findUnique({
@@ -70,11 +70,15 @@ export async function adminUpdateEvent(
       return { success: false, error: 'Evento no encontrado.' }
     }
 
+    if (!isOptionalImageUrlAllowed(data.imageUrl, [previous.imageUrl])) {
+      return { success: false, error: IMAGE_URL_ERROR }
+    }
+
     const updatedEvent = await prisma.event.update({
       where: { id: eventId },
       data: {
         ...data,
-        eventDate: data.eventDate ? new Date(data.eventDate) : undefined,
+        eventDate: data.eventDate ? parseEventDate(data.eventDate) : undefined,
       },
     })
 

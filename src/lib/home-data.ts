@@ -1,7 +1,7 @@
 /**
  * Home data layer — queries cacheadas para las secciones del landing.
  *
- * Cada función usa unstable_cache con TTLs espejo de los s-maxage de las
+ * Cada función usa cachedInBackground (unstable_cache) con TTLs espejo de los s-maxage de las
  * APIs públicas equivalentes (/api/businesses/featured, /api/jobs,
  * /api/events/upcoming, /api/forums/trending), que siguen existiendo para
  * la app mobile y otros consumidores.
@@ -11,9 +11,10 @@
  * de retorno usan SOLO tipos JSON-safe (fechas como ISO string).
  */
 
-import { unstable_cache } from 'next/cache'
 import type { BusinessPlan } from '@prisma/client'
+import { cachedInBackground } from '@/lib/background-cache'
 import { prisma } from '@/lib/prisma'
+import { eventNow } from '@/lib/event-time'
 import { getTrendingThreads } from '@/lib/forum'
 
 /* ─── Negocios destacados (espejo de /api/businesses/featured) ─── */
@@ -67,7 +68,7 @@ function toHomeBusiness(business: RawHomeBusiness): HomeBusiness {
  * Slots del home: pagados por ranking (1-N) + relleno orgánico (createdAt ASC).
  * Mismo algoritmo que GET /api/businesses/featured.
  */
-export const getHomeBusinesses = unstable_cache(
+export const getHomeBusinesses = cachedInBackground(
   async (): Promise<HomeBusiness[]> => {
     const limit = 8
 
@@ -112,7 +113,7 @@ export const getHomeBusinesses = unstable_cache(
     return data
   },
   ['home-businesses'],
-  { revalidate: 300 },
+  300,
 )
 
 /* ─── Empleos recientes (espejo de /api/jobs?limit=4) ─── */
@@ -126,7 +127,7 @@ export interface HomeJob {
   hourlyRate: number
 }
 
-export const getHomeJobs = unstable_cache(
+export const getHomeJobs = cachedInBackground(
   async (): Promise<HomeJob[]> => {
     return prisma.jobOffer.findMany({
       where: { deletedAt: null, expiresAt: { gt: new Date() } },
@@ -143,7 +144,7 @@ export const getHomeJobs = unstable_cache(
     })
   },
   ['home-jobs'],
-  { revalidate: 60 },
+  60,
 )
 
 /* ─── Eventos próximos (espejo de /api/events/upcoming?limit=3) ─── */
@@ -179,10 +180,10 @@ const toHomeEvent = (event: RawHomeEvent): HomeEvent => ({
  * Mismo algoritmo que GET /api/events/upcoming, con fallback si la columna
  * ranking falta en la BD (drift).
  */
-export const getHomeEvents = unstable_cache(
+export const getHomeEvents = cachedInBackground(
   async (): Promise<HomeEvent[]> => {
     const limit = 3
-    const upcomingWhere = { eventDate: { gte: new Date() }, isHidden: false } as const
+    const upcomingWhere = { eventDate: { gte: eventNow() }, isHidden: false } as const
 
     try {
       const paidSlots = await prisma.event.findMany({
@@ -236,7 +237,7 @@ export const getHomeEvents = unstable_cache(
     }
   },
   ['home-events'],
-  { revalidate: 300 },
+  300,
 )
 
 /* ─── Foros trending (espejo de /api/forums/trending?limit=3) ─── */
@@ -254,7 +255,7 @@ export interface HomeThread {
   colorIdx: number
 }
 
-export const getHomeThreads = unstable_cache(
+export const getHomeThreads = cachedInBackground(
   async (): Promise<HomeThread[]> => {
     const threads = await getTrendingThreads(3)
     return threads.map((thread) => ({
@@ -263,5 +264,5 @@ export const getHomeThreads = unstable_cache(
     }))
   },
   ['home-threads'],
-  { revalidate: 60 },
+  60,
 )

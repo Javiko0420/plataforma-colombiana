@@ -6,6 +6,7 @@ import {
   rejectReportedEvent,
 } from '@/app/(main)/admin/eventos/actions'
 import { EVENT_CATEGORIES, categoryLabel } from '@/lib/constants/categories'
+import { useDialog } from '@/components/providers/dialog-provider'
 import {
   ShieldCheck,
   Trash2,
@@ -53,22 +54,34 @@ const chip = (color: string): React.CSSProperties => ({
 })
 
 export default function ReportedEventsTable({ events }: { events: ReportedEvent[] }) {
+  const { confirm, notify } = useDialog()
   const [loadingId, setLoadingId] = useState<string | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const handleApprove = async (eventId: string, title: string) => {
-    if (!window.confirm(`¿Restaurar el evento "${title}"?\nEsto lo hará visible de nuevo en el muro público y descartará los reportes.`)) return
+    const confirmed = await confirm({
+      title: `¿Restaurar el evento "${title}"?`,
+      description: 'Volverá a ser visible en el muro público y se descartarán sus reportes.',
+      confirmLabel: 'Restaurar evento',
+    })
+    if (!confirmed) return
     setLoadingId(`approve-${eventId}`)
     const res = await approveReportedEvent(eventId)
-    if (!res.success) alert(res.error)
+    if (!res.success) await notify({ title: 'No se pudo completar la acción', description: res.error })
     setLoadingId(null)
   }
 
   const handleReject = async (eventId: string, title: string) => {
-    if (!window.confirm(`¿ELIMINAR permanentemente el evento "${title}"?\nEsta acción es irreversible.`)) return
+    const confirmed = await confirm({
+      title: `¿Eliminar el evento "${title}"?`,
+      description: 'Se eliminará de forma permanente. Esta acción no se puede deshacer.',
+      confirmLabel: 'Eliminar evento',
+      tone: 'danger',
+    })
+    if (!confirmed) return
     setLoadingId(`reject-${eventId}`)
     const res = await rejectReportedEvent(eventId)
-    if (!res.success) alert(res.error)
+    if (!res.success) await notify({ title: 'No se pudo completar la acción', description: res.error })
     setLoadingId(null)
   }
 

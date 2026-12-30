@@ -1,8 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { Share2, AlertTriangle, Mail, Phone, ExternalLink, CheckCircle2, Clock } from 'lucide-react';
 import { Button } from '@/components/lh/Button';
+import { useDialog } from '@/components/providers/dialog-provider';
+import { useTranslations } from '@/components/providers/language-provider';
+import { ReportModal } from '@/components/ui/report-modal';
 
 interface JobDetailActionsProps {
   job: {
@@ -18,7 +23,12 @@ interface JobDetailActionsProps {
 const tint = (v: string) => `color-mix(in oklch, ${v} 14%, transparent)`;
 
 export default function JobDetailActions({ job }: JobDetailActionsProps) {
+  const { confirm, notify } = useDialog();
   const [isContactRevealed, setIsContactRevealed] = useState(false);
+  const [isReportOpen, setIsReportOpen] = useState(false);
+  const { status } = useSession();
+  const { t } = useTranslations();
+  const router = useRouter();
   const [copySuccess, setCopySuccess] = useState(false);
 
   const today = new Date();
@@ -44,13 +54,17 @@ export default function JobDetailActions({ job }: JobDetailActionsProps) {
     }
   };
 
-  const handleReport = () => {
-    const confirmed = window.confirm(
-      '¿Deseas reportar este anuncio al equipo de moderación por contenido inapropiado o fraudulento?'
-    );
-    if (confirmed) {
-      alert('Gracias. Nuestro equipo revisará esta publicación en breve.');
+  const handleReport = async () => {
+    if (status !== 'unauthenticated') {
+      setIsReportOpen(true);
+      return;
     }
+    const goToSignIn = await confirm({
+      title: t('report.job.signin.title'),
+      description: t('report.job.signin.description'),
+      confirmLabel: t('report.job.signin.confirm'),
+    });
+    if (goToSignIn) router.push(`/auth/signin?callbackUrl=${encodeURIComponent(`/empleos/${job.id}`)}`);
   };
 
   const contactRow: React.CSSProperties = {
@@ -122,13 +136,22 @@ export default function JobDetailActions({ job }: JobDetailActionsProps) {
       <div style={{ marginTop: 22, paddingTop: 16, borderTop: '1px solid var(--lh-border2)', textAlign: 'center' }}>
         <button
           onClick={handleReport}
+          disabled={status === 'loading'}
           className="lh-report-btn"
           style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, color: 'var(--lh-fg3)', background: 'transparent', border: 0, cursor: 'pointer', fontFamily: 'var(--lh-font)' }}
         >
           <AlertTriangle size={14} aria-hidden="true" />
-          Reportar anuncio sospechoso
+          {t('report.job.button')}
         </button>
       </div>
+
+      <ReportModal
+        isOpen={isReportOpen}
+        onClose={() => setIsReportOpen(false)}
+        targetId={job.id}
+        targetType="job"
+        onSuccess={() => void notify({ title: t('report.job.sent.title'), description: t('report.job.sent.description'), tone: 'success' })}
+      />
     </div>
   );
 }

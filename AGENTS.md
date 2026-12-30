@@ -99,12 +99,18 @@ rules. Use this file for repository-specific facts; communicate in Spanish.
 - Authentication regressions use Vitest Node environment and synthetic data.
   Mock Prisma, Redis, provider verification and signing configuration; never
   load real credentials or contact live services for these tests.
+- `.github/workflows/tests.yml` runs the type check, lint, the suite and
+  `test:auth` on every PR and on `main`, without secrets. Its `Tests and types`
+  check is required to merge.
 - Run focused regressions, then the existing suite, lint and type checking.
   Report failures and baseline failures separately; do not suppress them.
 - Build runs `prisma generate` and Next.js may load local env files or query
   data during prerendering. Run it only in an appropriately isolated environment.
 - Vitest/build/typecheck can write caches/generated files. Static audits must
   not execute them when no writes have been authorized.
+- Local and Preview use a Neon branch separate from production; see "Base de
+  datos de desarrollo" in `DEVELOPMENT.md`. `db:seed` only previews unless given
+  `--apply`, and refuses databases it did not create.
 - `db:migrate`, `db:reset`, `forums:init`, purges and normalization with `--apply`
   can modify data. Do not run them, production commands, deploys, commits or
   pushes without the authorization required by the user and global rules.

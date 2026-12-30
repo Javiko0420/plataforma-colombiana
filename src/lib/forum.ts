@@ -6,7 +6,7 @@
 import { prisma } from './prisma';
 import { ForumTopic, ReportReason, ReportStatus } from '@prisma/client';
 import logger from './logger';
-import { ConflictError } from './error-handler';
+import { AppError, ConflictError, NotFoundError } from './error-handler';
 
 // Types
 export interface CreatePostInput {
@@ -524,6 +524,13 @@ export async function getPostComments(
   }
 }
 
+/** Closed forums are read-only: no new posts, comments or likes. */
+function assertForumIsOpen(forum: { isActive: boolean }): void {
+  if (!forum.isActive) {
+    throw new ConflictError('Este foro ya está cerrado.');
+  }
+}
+
 /**
  * Create a new forum post
  */
@@ -564,9 +571,7 @@ export async function createPost(input: CreatePostInput) {
       throw new Error('Forum not found');
     }
 
-    if (!forum.isActive) {
-      throw new Error('Forum is not active');
-    }
+    assertForumIsOpen(forum);
 
     // Create the post
     const post = await prisma.forumPost.create({
@@ -625,10 +630,10 @@ export async function createComment(input: CreateCommentInput) {
       throw new Error('User must set a nickname before commenting');
     }
 
-    // Check if post exists and is not deleted
+    // Check if post exists, is not deleted and its forum is still open
     const post = await prisma.forumPost.findUnique({
       where: { id: postId },
-      select: { isDeleted: true },
+      select: { isDeleted: true, forum: { select: { isActive: true } } },
     });
 
     if (!post) {
@@ -638,6 +643,8 @@ export async function createComment(input: CreateCommentInput) {
     if (post.isDeleted) {
       throw new Error('Cannot comment on deleted post');
     }
+
+    assertForumIsOpen(post.forum);
 
     // Create the comment
     const comment = await prisma.forumComment.create({
@@ -671,6 +678,13 @@ export async function createComment(input: CreateCommentInput) {
  */
 export async function likePost(postId: string, userId: string) {
   try {
+    const target = await prisma.forumPost.findUnique({
+      where: { id: postId },
+      select: { forum: { select: { isActive: true } } },
+    });
+    if (!target) throw new NotFoundError('Post');
+    assertForumIsOpen(target.forum);
+
     const post = await prisma.forumPost.update({
       where: { id: postId },
       data: {
@@ -696,6 +710,7 @@ export async function likePost(postId: string, userId: string) {
     return post;
   } catch (error) {
     logger.error('Error liking post', { error, postId, userId });
+    if (error instanceof AppError) throw error;
     throw new Error('Failed to like post');
   }
 }
@@ -705,6 +720,13 @@ export async function likePost(postId: string, userId: string) {
  */
 export async function likeComment(commentId: string, userId: string) {
   try {
+    const target = await prisma.forumComment.findUnique({
+      where: { id: commentId },
+      select: { post: { select: { forum: { select: { isActive: true } } } } },
+    });
+    if (!target) throw new NotFoundError('Comment');
+    assertForumIsOpen(target.post.forum);
+
     const comment = await prisma.forumComment.update({
       where: { id: commentId },
       data: {
@@ -730,6 +752,7 @@ export async function likeComment(commentId: string, userId: string) {
     return comment;
   } catch (error) {
     logger.error('Error liking comment', { error, commentId, userId });
+    if (error instanceof AppError) throw error;
     throw new Error('Failed to like comment');
   }
 }

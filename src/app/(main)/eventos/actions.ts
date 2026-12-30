@@ -3,8 +3,11 @@
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { parseEventDate } from '@/lib/event-time'
 import { revalidatePath } from 'next/cache'
 import { EVENT_CATEGORIES, isValidCategory } from '@/lib/constants/categories'
+import { IMAGE_URL_ERROR, isOptionalImageUrlAllowed } from '@/lib/cloudinary'
+import { EVENT_UPDATE_ERROR, eventUpdateSchema, type EventUpdateInput } from '@/lib/validations/event'
 
 const URL_SHORTENER_REGEX = /(https?:\/\/)?(bit\.ly|tinyurl\.com|cutt\.ly|t\.co|goo\.gl|ow\.ly|is\.gd|buff\.ly|shorte\.st)\//i
 
@@ -73,13 +76,17 @@ export async function createEvent(data: {
     return { success: false, error: 'Categoría inválida.' }
   }
 
+  if (!isOptionalImageUrlAllowed(data.imageUrl, [])) {
+    return { success: false, error: IMAGE_URL_ERROR }
+  }
+
   try {
     const event = await prisma.event.create({
       data: {
         title: data.title,
         description: data.description,
         category: data.category,
-        eventDate: new Date(data.eventDate),
+        eventDate: parseEventDate(data.eventDate),
         location: data.location,
         imageUrl: data.imageUrl ?? null,
         ticketLink: data.ticketLink ?? null,
@@ -99,19 +106,16 @@ export async function createEvent(data: {
 
 export async function updateEvent(
   eventId: string,
-  data: {
-    title?: string
-    description?: string
-    category?: string
-    eventDate?: string | Date
-    location?: string
-    imageUrl?: string | null
-    ticketLink?: string | null
-    ticketPrice?: number | null
-  }
+  input: EventUpdateInput
 ) {
   const session = await getSessionOrThrow()
   const userRole = session.user.role ?? 'USER'
+
+  const parsed = eventUpdateSchema.safeParse(input)
+  if (!parsed.success) {
+    return { success: false, error: EVENT_UPDATE_ERROR }
+  }
+  const data = parsed.data
 
   if (data.description && URL_SHORTENER_REGEX.test(data.description)) {
     return { success: false, error: 'La descripción no puede contener enlaces acortados (bit.ly, tinyurl, t.co, etc.).' }
@@ -131,11 +135,15 @@ export async function updateEvent(
 
     assertOwnerOrAdmin(existingEvent.userId, session.user.id, userRole)
 
+    if (!isOptionalImageUrlAllowed(data.imageUrl, [existingEvent.imageUrl])) {
+      return { success: false, error: IMAGE_URL_ERROR }
+    }
+
     const updatedEvent = await prisma.event.update({
       where: { id: eventId },
       data: {
         ...data,
-        eventDate: data.eventDate ? new Date(data.eventDate) : undefined,
+        eventDate: data.eventDate ? parseEventDate(data.eventDate) : undefined,
       },
     })
 

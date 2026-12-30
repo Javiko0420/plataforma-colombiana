@@ -10,6 +10,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
+import { isAuthorizedCronRequest } from '@/lib/cron-auth';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -17,16 +18,13 @@ export const maxDuration = 60;
 const RETENTION_DAYS = 7;
 
 /**
- * POST /api/cron/purge-forum-content
+ * GET /api/cron/purge-forum-content (Vercel Cron) — POST for manual runs
  * Hard delete archived forums and their content when endDate exceeds retention period
  */
-export async function POST(request: NextRequest) {
+async function purgeForumContent(request: NextRequest) {
   try {
     // Verify cron secret for security
-    const authHeader = request.headers.get('authorization');
-    const cronSecret = process.env.CRON_SECRET;
-
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+    if (!isAuthorizedCronRequest(request)) {
       logger.warn('Unauthorized purge cron attempt', {
         ip: request.headers.get('x-forwarded-for'),
       });
@@ -115,16 +113,4 @@ export async function POST(request: NextRequest) {
   }
 }
 
-/**
- * GET endpoint for manual testing (only in development)
- */
-export async function GET(request: NextRequest) {
-  if (process.env.NODE_ENV !== 'development') {
-    return NextResponse.json(
-      { success: false, error: 'Not available in production' },
-      { status: 403 }
-    );
-  }
-
-  return POST(request);
-}
+export { purgeForumContent as GET, purgeForumContent as POST };

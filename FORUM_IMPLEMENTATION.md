@@ -128,13 +128,13 @@ El archivo `vercel.json` ya está configurado para ejecutar el cron job diariame
   "crons": [
     {
       "path": "/api/cron/renew-forums",
-      "schedule": "0 14 * * *"
+      "schedule": "59 13 * * *"
     }
   ]
 }
 ```
 
-**Nota**: El cron se ejecuta a las 14:00 UTC que corresponde a las 00:00 en Australia/Sydney (AEDT). Ajustar según Daylight Saving Time si es necesario.
+**Nota**: El cron se ejecuta a las 13:59 UTC, las 23:59 en Australia/Brisbane (sin horario de verano). Vercel lo llama con `GET` y el header `Authorization: Bearer <CRON_SECRET>`; sin `CRON_SECRET` configurado la ruta rechaza todas las peticiones.
 
 ## 🚀 Despliegue
 
@@ -153,7 +153,8 @@ El archivo `vercel.json` ya está configurado para ejecutar el cron job diariame
 3. **Inicializar foros (primera vez):**
    ```bash
    # Opción 1: En desarrollo, usar el endpoint GET
-   curl http://localhost:3000/api/cron/renew-forums
+   curl http://localhost:3000/api/cron/renew-forums \
+     -H "Authorization: Bearer $CRON_SECRET"
 
    # Opción 2: En producción, llamar manualmente con el secret
    curl -X POST https://tu-dominio.com/api/cron/renew-forums \

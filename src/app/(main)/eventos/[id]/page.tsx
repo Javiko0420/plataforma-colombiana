@@ -2,9 +2,8 @@ import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { EVENT_CATEGORIES, categoryLabel } from '@/lib/constants/categories'
+import { formatEventDate } from '@/lib/event-time'
 import Image from 'next/image'
-import { format } from 'date-fns'
-import { es } from 'date-fns/locale'
 import {
   CalendarDays, MapPin, Tag, UserCircle,
   Ticket, Info, ArrowLeft, AlertTriangle,
@@ -94,12 +93,8 @@ export default async function EventDetailPage({
     ? await hasUserReportedEvent(event.id)
     : false
 
-  const formattedDate = format(
-    new Date(event.eventDate),
-    "EEEE d 'de' MMMM, yyyy",
-    { locale: es }
-  )
-  const formattedTime = format(new Date(event.eventDate), 'HH:mm', { locale: es })
+  const formattedDate = formatEventDate(event.eventDate, "EEEE d 'de' MMMM, yyyy")
+  const formattedTime = formatEventDate(event.eventDate, 'HH:mm')
   const postedDate = new Intl.DateTimeFormat('es-ES', {
     day: 'numeric', month: 'long', year: 'numeric',
   }).format(new Date(event.createdAt))

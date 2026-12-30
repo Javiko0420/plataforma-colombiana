@@ -1,9 +1,8 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { format } from 'date-fns'
-import { es } from 'date-fns/locale'
 import { MapPin, CalendarDays } from 'lucide-react'
 import { EVENT_CATEGORIES, categoryLabel } from '@/lib/constants/categories'
+import { formatEventDate } from '@/lib/event-time'
 import { getHomeEvents, type HomeEvent } from '@/lib/home-data'
 import { logger } from '@/lib/logger'
 
@@ -69,9 +68,8 @@ export async function UpcomingEvents() {
 
 /* ─── Tarjeta "poster" de evento próximo ─── */
 function EventPosterCard({ event, index }: { event: HomeEvent; index: number }) {
-  const date = new Date(event.eventDate)
-  const day = format(date, 'dd', { locale: es })
-  const month = format(date, 'MMM', { locale: es }).toUpperCase()
+  const day = formatEventDate(event.eventDate, 'dd')
+  const month = formatEventDate(event.eventDate, 'MMM').toUpperCase()
   const hasImage = Boolean(event.imageUrl)
   const fallback = EVENT_GRADIENTS[index % EVENT_GRADIENTS.length]
 

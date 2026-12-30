@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CldUploadWidget } from "next-cloudinary";
+import { SIGNED_UPLOAD_PRESET, UPLOAD_SIGNATURE_ENDPOINT } from "@/lib/cloudinary-config";
 import { ImagePlus, Trash } from "lucide-react";
 import Image from "next/image";
 
@@ -52,9 +53,11 @@ export default function ImageUpload({
       {value.length < 5 && (
         <CldUploadWidget
           onSuccess={onUpload}
-          uploadPreset="latinterritory_uploads"
+          signatureEndpoint={UPLOAD_SIGNATURE_ENDPOINT}
+          uploadPreset={SIGNED_UPLOAD_PRESET}
           options={{
             cloudName: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
+            folder: "businesses",
             maxFiles: 5 - value.length,
             maxFileSize: 2000000,
             sources: ['local', 'url', 'camera'],

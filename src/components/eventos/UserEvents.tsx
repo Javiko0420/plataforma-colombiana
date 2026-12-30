@@ -1,14 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { format } from 'date-fns'
-import { es } from 'date-fns/locale'
 import { EVENT_CATEGORIES, categoryLabel } from '@/lib/constants/categories'
+import { eventNow, formatEventDate } from '@/lib/event-time'
 import { CalendarDays, Trash2, PlusCircle, Edit, MapPin } from 'lucide-react'
 import { deleteEvent } from '@/app/(main)/eventos/actions'
 import type { Event } from '@prisma/client'
 import { EmptyState } from '@/components/lh/EmptyState'
 import { Button } from '@/components/lh/Button'
+import { useDialog } from '@/components/providers/dialog-provider'
 
 const tint = (v: string) => `color-mix(in oklch, ${v} 14%, transparent)`
 
@@ -19,13 +19,17 @@ export default function UserEvents({
   initialEvents: Event[]
   onCreateClick?: () => void
 }) {
+  const { confirm, notify } = useDialog()
   const [events, setEvents] = useState<Event[]>(initialEvents)
   const [isDeleting, setIsDeleting] = useState<string | null>(null)
 
   const handleDelete = async (eventId: string, eventTitle: string) => {
-    const confirmed = window.confirm(
-      `¿Estás seguro de que deseas eliminar el evento "${eventTitle}"?\n\nEsta acción lo quitará inmediatamente del muro público.`
-    )
+    const confirmed = await confirm({
+      title: `¿Eliminar el evento "${eventTitle}"?`,
+      description: 'Se quitará de inmediato del muro público. Esta acción no se puede deshacer.',
+      confirmLabel: 'Eliminar evento',
+      tone: 'danger',
+    })
 
     if (!confirmed) return
 
@@ -34,7 +38,7 @@ export default function UserEvents({
     const response = await deleteEvent(eventId)
 
     if (!response.success) {
-      alert(`Error: ${response.error}`)
+      await notify({ title: 'No se pudo eliminar el evento', description: response.error })
     } else {
       setEvents((prev) => prev.filter((evt) => evt.id !== eventId))
     }
@@ -63,7 +67,7 @@ export default function UserEvents({
     )
   }
 
-  const now = new Date()
+  const now = eventNow()
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -83,7 +87,7 @@ export default function UserEvents({
               ) : (
                 <span style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 10px', borderRadius: 99, background: tint('var(--lh-warm)'), color: 'var(--lh-warm)', fontSize: 12, fontWeight: 600 }}>
                   <CalendarDays size={12} aria-hidden="true" />
-                  {format(new Date(evt.eventDate), "d MMM, yyyy · HH:mm", { locale: es })}
+                  {formatEventDate(evt.eventDate, "d MMM, yyyy · HH:mm")}
                 </span>
               )}
             </div>

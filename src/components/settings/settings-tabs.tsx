@@ -7,8 +7,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { User, Lock, Save, Eye, EyeOff, CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
 import { CldUploadWidget } from "next-cloudinary";
+import { SIGNED_UPLOAD_PRESET, UPLOAD_SIGNATURE_ENDPOINT } from "@/lib/cloudinary-config";
 import Image from "next/image";
 import { Button } from "@/components/lh/Button";
+import { useDialog } from "@/components/providers/dialog-provider";
 
 // VALIDACIÓN FRONTEND (Debe coincidir con backend)
 const settingsSchema = z.object({
@@ -71,6 +73,7 @@ const comingSoon: React.CSSProperties = { padding: '5px 11px', borderRadius: 99,
 export default function SettingsTabs() {
   const { data: session, update } = useSession();
   const [activeTab, setActiveTab] = useState("general");
+  const { notify } = useDialog();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [showPasswordForm, setShowPasswordForm] = useState(false);
@@ -178,10 +181,10 @@ export default function SettingsTabs() {
         },
       });
 
-      alert("Perfil actualizado correctamente ✅");
+      await notify({ title: "Perfil actualizado", tone: "success" });
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : "Error desconocido";
-      alert(errorMessage);
+      await notify({ title: "No se pudo actualizar tu perfil", description: errorMessage });
     } finally {
       setIsSubmitting(false);
     }
@@ -240,7 +243,14 @@ export default function SettingsTabs() {
                       form.setValue("image", result.info.secure_url as string);
                     }
                   }}
-                  uploadPreset="latinterritory_uploads"
+                  signatureEndpoint={UPLOAD_SIGNATURE_ENDPOINT}
+                  uploadPreset={SIGNED_UPLOAD_PRESET}
+                  options={{
+                    maxFiles: 1,
+                    maxFileSize: 2000000,
+                    folder: "avatars",
+                    clientAllowedFormats: ["png", "jpeg", "jpg", "webp"],
+                  }}
                 >
                   {({ open }) => (
                     <button type="button" onClick={() => open()} style={{ fontSize: 14, fontWeight: 600, color: 'var(--lh-accent)', background: 'transparent', border: 0, cursor: 'pointer' }}>

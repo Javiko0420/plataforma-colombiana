@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { eventNow } from '@/lib/event-time'
 import { Button } from '@/components/lh/Button'
 
 export const dynamic = 'force-dynamic' // Siempre datos frescos
@@ -34,11 +35,11 @@ async function getDashboardStats() {
     }),
     // Ofertas de empleo con reportes pendientes de moderación
     prisma.jobOffer.count({
-      where: { deletedAt: null, reportCount: { gt: 0 } },
+      where: { reports: { some: { status: 'PENDING' } } },
     }),
     // Eventos activos (fecha futura)
     prisma.event.count({
-      where: { eventDate: { gte: new Date() } },
+      where: { eventDate: { gte: eventNow() } },
     }),
     // Total de eventos registrados
     prisma.event.count(),

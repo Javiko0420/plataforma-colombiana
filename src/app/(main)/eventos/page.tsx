@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { eventNow } from '@/lib/event-time'
 import EventFilters from '@/components/eventos/EventFilters'
 import EventList from '@/components/eventos/EventList'
 import { Sparkles } from 'lucide-react'
@@ -17,7 +18,7 @@ export default async function EventosPage({
 
   const eventos = await prisma.event.findMany({
     where: {
-      eventDate: { gte: new Date() },
+      eventDate: { gte: eventNow() },
       isHidden: false,
       ...(query && {
         OR: [
