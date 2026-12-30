@@ -10,13 +10,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { isAuthorizedCronRequest } from '@/lib/cron-auth';
-import { getForumDay } from '@/lib/forum-schedule';
+import { getForumDay, RENEWAL_MARGIN_MS } from '@/lib/forum-schedule';
 import { ForumTopic } from '@prisma/client';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60; // 60 seconds for Vercel
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+// The nightly run is often the first query after Neon suspends; Prisma's
+// defaults (2s to start, 5s to finish) are too short for that.
+const TRANSACTION_OPTIONS = { maxWait: 20_000, timeout: 20_000 };
 
 const DAILY_FORUMS = [
   {
@@ -58,9 +60,14 @@ async function renewForums(request: NextRequest): Promise<NextResponse> {
 
     // All or nothing: a failure must never leave the site without open forums.
     const result = await prisma.$transaction(async (tx) => {
-      // A repeated run would archive the forums it had just opened.
+      // A repeated run must not close forums that still have time left.
       const existing = await tx.forum.count({
-        where: { slug: { in: newForums.map((forum) => forum.slug) } },
+        where: {
+          OR: [
+            { slug: { in: newForums.map((forum) => forum.slug) } },
+            { isActive: true, endDate: { gt: new Date(now.getTime() + RENEWAL_MARGIN_MS) } },
+          ],
+        },
       });
       if (existing > 0) return null;
 
@@ -72,7 +79,7 @@ async function renewForums(request: NextRequest): Promise<NextResponse> {
       // Forums left open past their end (renewal was not running) really end
       // now. The purge counts its retention period from endDate.
       await tx.forum.updateMany({
-        where: { isActive: true, endDate: { lt: new Date(now.getTime() - DAY_MS) } },
+        where: { isActive: true, endDate: { lt: new Date(now.getTime() - RENEWAL_MARGIN_MS) } },
         data: { endDate: now },
       });
 
@@ -101,7 +108,7 @@ async function renewForums(request: NextRequest): Promise<NextResponse> {
       }
 
       return { forumsArchived: archived.count, created };
-    });
+    }, TRANSACTION_OPTIONS);
 
     if (!result) {
       logger.info('Forums already renewed', { date: day.date });

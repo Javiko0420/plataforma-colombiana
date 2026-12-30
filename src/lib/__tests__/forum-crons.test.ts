@@ -109,7 +109,35 @@ describe('renew-forums', () => {
     expect(mocks.forum.create.mock.calls[1][0].data).toMatchObject({ name: 'Charlemos', description: 'De todo' })
   })
 
-  it('leaves the forums alone when it already ran for that day', async () => {
+  it('opens the forums of the current day when run by hand in the afternoon', async () => {
+    vi.setSystemTime(new Date('2026-12-30T05:00:00Z'))
+    await renew.GET(authorized())
+
+    expect(mocks.forum.create.mock.calls[0][0].data.slug).toBe('daily-1-2026-12-30')
+  })
+
+  it('looks for forums of that day and for open ones that are not ending yet', async () => {
+    await renew.GET(authorized())
+
+    expect(mocks.forum.count).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { slug: { in: ['daily-1-2026-12-31', 'daily-2-2026-12-31'] } },
+          { isActive: true, endDate: { gt: new Date('2026-12-30T15:59:00Z') } },
+        ],
+      },
+    })
+  })
+
+  it('gives Neon time to wake up before starting the transaction', async () => {
+    await renew.GET(authorized())
+
+    const [, options] = mocks.$transaction.mock.calls[0]
+    expect(options.maxWait).toBeGreaterThanOrEqual(15_000)
+    expect(options.timeout).toBeGreaterThanOrEqual(15_000)
+  })
+
+  it('leaves the forums alone when they do not need renewal', async () => {
     mocks.forum.count.mockResolvedValue(2)
     const response = await renew.GET(authorized())
 
@@ -128,12 +156,12 @@ describe('renew-forums', () => {
 
   // The purge counts from endDate: without this, months of posts written after
   // it would be deleted at the next purge instead of being kept for 7 days.
-  it('moves the end of long overdue forums to now before archiving them', async () => {
+  it('moves the end of overdue forums to now before archiving them', async () => {
     await renew.GET(authorized())
 
     const [overdue, archive] = mocks.forum.updateMany.mock.calls.map(([args]) => args)
     expect(overdue).toEqual({
-      where: { isActive: true, endDate: { lt: new Date('2026-12-29T13:59:00Z') } },
+      where: { isActive: true, endDate: { lt: new Date('2026-12-30T11:59:00Z') } },
       data: { endDate: RUN_AT },
     })
     expect(archive).toEqual({ where: { isActive: true }, data: { isActive: false, isArchived: true } })
