@@ -67,6 +67,29 @@ DEEPL_API_KEY="<tu-api-key-deepl>"  # nunca publiques tu clave real
 TRANSLATION_TIMEOUT_MS="8000"       # timeout de las peticiones de traducción
 ```
 
+### Base de datos de desarrollo
+Local y Preview usan una rama de Neon separada de producción, creada como
+**schema-only**: copia las tablas, pero no los datos. Nunca apuntes `.env.local`
+ni Preview a la rama de producción.
+
+`.env.local` necesita:
+- `DATABASE_URL`: la URL de la rama de desarrollo.
+- `SEED_PASSWORD`: 12 caracteres o más; será la contraseña de las cuentas de prueba.
+
+```bash
+npm run db:seed             # simulación: comprueba el destino y no escribe
+npm run db:seed -- --apply  # carga los datos ficticios
+```
+
+El script solo acepta una base vacía o una que ya haya sembrado antes, así que
+rechaza producción. Se puede repetir: restablece las filas `seed-*` (incluidas
+las fechas de eventos y empleos) y no toca lo demás.
+
+Una rama schema-only nueva tiene vacío el historial de Prisma. Antes de usar
+`migrate deploy` en ella, registra cada carpeta de `prisma/migrations` que ya
+esté en producción con `prisma migrate resolve --applied <carpeta>`, usando la
+conexión directa (sin `-pooler`).
+
 ## 🏗️ Arquitectura del Proyecto
 
 ### Estructura de Directorios
