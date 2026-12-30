@@ -35,6 +35,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Generate Prisma client
+        id: setup
         run: npx prisma generate
 
       # The checks below are independent: report all of them, not just the first failure.
@@ -42,9 +43,9 @@ jobs:
         run: ./node_modules/.bin/tsc --noEmit --incremental false
 
       - name: Test suite
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: npm test -- --run
 
       - name: Isolated authentication tests
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: npm run test:auth

@@ -54,3 +54,4 @@ client_secret_*.json
 
 # Claude Code local settings (personal permissions allowlist, not shared)
 .claude/settings.local.json
+.claude/worktrees/
