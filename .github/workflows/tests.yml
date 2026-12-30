@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   tests:
+    # The ruleset for main requires this exact name: update both together.
     name: Tests and types
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -41,6 +42,10 @@ jobs:
       # The checks below are independent: report all of them, not just the first failure.
       - name: Type check
         run: ./node_modules/.bin/tsc --noEmit --incremental false
+
+      - name: Lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: npm run lint
 
       - name: Test suite
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}

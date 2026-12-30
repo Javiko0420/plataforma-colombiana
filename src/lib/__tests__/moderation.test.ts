@@ -81,7 +81,7 @@ describe('Moderation System', () => {
         }),
       };
 
-      vi.mocked(fetch).mockResolvedValue(mockResponse as any);
+      vi.mocked(fetch, { partial: true }).mockResolvedValue(mockResponse);
 
       const result = await moderateContent('inappropriate content');
 
@@ -121,7 +121,7 @@ describe('Moderation System', () => {
         }),
       };
 
-      vi.mocked(fetch).mockResolvedValue(mockResponse as any);
+      vi.mocked(fetch, { partial: true }).mockResolvedValue(mockResponse);
 
       const result = await moderateContent('normal content');
 
@@ -164,9 +164,9 @@ describe('Moderation System', () => {
         }),
       };
 
-      vi.mocked(prisma.forumPost.findUnique).mockResolvedValue(mockPost as any);
-      vi.mocked(prisma.forumPost.update).mockResolvedValue({} as any);
-      vi.mocked(fetch).mockResolvedValue(mockResponse as any);
+      vi.mocked(prisma.forumPost.findUnique, { partial: true }).mockResolvedValue(mockPost);
+      vi.mocked(prisma.forumPost.update, { partial: true }).mockResolvedValue({});
+      vi.mocked(fetch, { partial: true }).mockResolvedValue(mockResponse);
 
       await moderatePost('post1');
 
@@ -203,10 +203,10 @@ describe('Moderation System', () => {
         }),
       };
 
-      vi.mocked(prisma.forumPost.findUnique).mockResolvedValue(mockPost as any);
-      vi.mocked(prisma.forumPost.update).mockResolvedValue({} as any);
-      vi.mocked(prisma.user.update).mockResolvedValue({} as any);
-      vi.mocked(fetch).mockResolvedValue(mockResponse as any);
+      vi.mocked(prisma.forumPost.findUnique, { partial: true }).mockResolvedValue(mockPost);
+      vi.mocked(prisma.forumPost.update, { partial: true }).mockResolvedValue({});
+      vi.mocked(prisma.user.update, { partial: true }).mockResolvedValue({});
+      vi.mocked(fetch, { partial: true }).mockResolvedValue(mockResponse);
 
       await moderatePost('post1');
 
@@ -227,10 +227,10 @@ describe('Moderation System', () => {
         isBanned: false,
       };
 
-      vi.mocked(prisma.user.findUnique).mockResolvedValue(mockUser as any);
+      vi.mocked(prisma.user.findUnique, { partial: true }).mockResolvedValue(mockUser);
       vi.mocked(prisma.forumPost.count).mockResolvedValue(0);
       vi.mocked(prisma.report.count).mockResolvedValue(0);
-      vi.mocked(prisma.user.update).mockResolvedValue({} as any);
+      vi.mocked(prisma.user.update, { partial: true }).mockResolvedValue({});
 
       await checkAutoBan('user1');
 
@@ -252,10 +252,10 @@ describe('Moderation System', () => {
         isBanned: false,
       };
 
-      vi.mocked(prisma.user.findUnique).mockResolvedValue(mockUser as any);
+      vi.mocked(prisma.user.findUnique, { partial: true }).mockResolvedValue(mockUser);
       vi.mocked(prisma.forumPost.count).mockResolvedValue(5);
       vi.mocked(prisma.report.count).mockResolvedValue(0);
-      vi.mocked(prisma.user.update).mockResolvedValue({} as any);
+      vi.mocked(prisma.user.update, { partial: true }).mockResolvedValue({});
 
       await checkAutoBan('user1');
 
@@ -271,7 +271,7 @@ describe('Moderation System', () => {
         isBanned: false,
       };
 
-      vi.mocked(prisma.user.findUnique).mockResolvedValue(mockUser as any);
+      vi.mocked(prisma.user.findUnique, { partial: true }).mockResolvedValue(mockUser);
       vi.mocked(prisma.forumPost.count).mockResolvedValue(0);
       vi.mocked(prisma.report.count).mockResolvedValue(0);
 

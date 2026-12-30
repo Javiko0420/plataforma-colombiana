@@ -11,17 +11,17 @@ const compat = new FlatCompat({
 
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
+  // Must stay alone in its object: next to other keys, `ignores` is not global.
   {
     ignores: [
-      "node_modules/**",
       ".next/**",
       "out/**",
       "build/**",
       "next-env.d.ts",
-      "src/**/__tests__/**",
-      "**/*.test.*",
+      ".claude/worktrees/**",
     ],
-    // Fix para error de estructura circular en Vercel
+  },
+  {
     linterOptions: {
       reportUnusedDisableDirectives: "off",
     },

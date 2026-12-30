@@ -99,9 +99,9 @@ rules. Use this file for repository-specific facts; communicate in Spanish.
 - Authentication regressions use Vitest Node environment and synthetic data.
   Mock Prisma, Redis, provider verification and signing configuration; never
   load real credentials or contact live services for these tests.
-- `.github/workflows/tests.yml` runs the type check, the suite and `test:auth` on
-  every PR and on `main`, without secrets. Lint is not included: `src/` still has
-  earlier errors.
+- `.github/workflows/tests.yml` runs the type check, lint, the suite and
+  `test:auth` on every PR and on `main`, without secrets. Its `Tests and types`
+  check is required to merge.
 - Run focused regressions, then the existing suite, lint and type checking.
   Report failures and baseline failures separately; do not suppress them.
 - Build runs `prisma generate` and Next.js may load local env files or query

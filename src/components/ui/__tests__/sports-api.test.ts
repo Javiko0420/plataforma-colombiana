@@ -5,7 +5,7 @@ import { GET } from '@/app/api/sports/fixtures/route'
 describe('sports fixtures API', () => {
   it('validates query and returns 400 for invalid date', async () => {
     const req = new NextRequest('http://localhost/api/sports/fixtures?date=20250101')
-    const res = await GET(req as any)
+    const res = await GET(req)
     expect(res.status).toBe(400)
   })
 })
