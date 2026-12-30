@@ -5,6 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server'
+import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { eventNow, parseEventDate } from '@/lib/event-time'
 import { logger } from '@/lib/logger'
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest) {
     const limit = Math.min(50, Math.max(1, parseInt(searchParams.get('limit') || '20')))
     const skip = (page - 1) * limit
 
-    const where: any = {
+    const where: Prisma.EventWhereInput = {
       eventDate: { gte: eventNow() },
       isHidden: false,
     }
