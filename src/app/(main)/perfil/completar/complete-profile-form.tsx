@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react'
 import { useSearchParams } from 'next/navigation'
 import { Calendar } from 'lucide-react'
 import LegalContractModal from '@/components/ui/legal-contract-modal'
+import { getInternalPath } from '@/lib/internal-path'
 import { LEGAL_VERSIONS, validateDateOfBirth } from '@/lib/legal'
 import { Button } from '@/components/lh/Button'
 
@@ -18,7 +19,7 @@ export default function CompleteProfileForm() {
   const { data: session, status, update } = useSession()
   const searchParams = useSearchParams()
 
-  const callbackUrl = searchParams.get('callbackUrl') || '/perfil'
+  const callbackUrl = getInternalPath(searchParams.get('callbackUrl')) ?? '/perfil'
 
   const [name, setName] = useState(session?.user?.name || '')
   const [dateOfBirth, setDateOfBirth] = useState('')
@@ -30,7 +31,7 @@ export default function CompleteProfileForm() {
 
   useEffect(() => {
     if (session?.user?.hasCompletedProfile) {
-      window.location.href = callbackUrl || '/'
+      window.location.href = callbackUrl
     }
   }, [session?.user?.hasCompletedProfile, callbackUrl])
 
@@ -91,7 +92,7 @@ export default function CompleteProfileForm() {
       await update()
 
       setShowContractModal(false)
-      window.location.href = callbackUrl || '/'
+      window.location.href = callbackUrl
     } catch (err) {
       console.error('Profile completion error:', err)
       setError('Error del servidor. Intenta de nuevo.')
