@@ -65,22 +65,22 @@ model User {
 
   // Aceptación de términos de publicación de empleo (Job Posting Terms)
   jobPostingTermsAcceptedAt DateTime? // Timestamp de aceptación del contrato de empleo
-  jobPostingTermsVersion    String?   // Versión del contrato aceptado
+  jobPostingTermsVersion    String? // Versión del contrato aceptado
 
   // Aceptación de términos de publicación de eventos (Event Posting Terms)
   eventPostingTermsAcceptedAt DateTime?
   eventPostingTermsVersion    String?
 
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  accounts       Account[]
-  auditLogs      AuditLog[]
-  businesses     Business[]
-  forumComments  ForumComment[]
-  forumPosts     ForumPost[]
-  moderationLogs ModerationLog[]
-  events         Event[]
-  jobOffers      JobOffer[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  accounts            Account[]
+  auditLogs           AuditLog[]
+  businesses          Business[]
+  forumComments       ForumComment[]
+  forumPosts          ForumPost[]
+  moderationLogs      ModerationLog[]
+  events              Event[]
+  jobOffers           JobOffer[]
   reports             Report[]
   reviews             Review[]
   sessions            Session[]
@@ -195,7 +195,7 @@ model ForumPost {
   content         String
   isEdited        Boolean        @default(false)
   isDeleted       Boolean        @default(false)
-  deletedAt       DateTime?      // Timestamp for soft delete retention policy (hard delete after 30 days)
+  deletedAt       DateTime? // Timestamp for soft delete retention policy (hard delete after 30 days)
   isFlagged       Boolean        @default(false)
   flagReason      String?
   moderationScore Float?
@@ -441,13 +441,13 @@ model Review {
 }
 
 model JobOffer {
-  id           String    @id @default(cuid())
-  title        String
-  category     String
-  description  String    @db.Text
-  location     String
-  jobType      String    // Ej: "Full-time", "Part-time", "Freelance"
-  hourlyRate   Float     // Salario por hora en AUD (obligatorio por requisito legal)
+  id          String @id @default(cuid())
+  title       String
+  category    String
+  description String @db.Text
+  location    String
+  jobType     String // Ej: "Full-time", "Part-time", "Freelance"
+  hourlyRate  Float // Salario por hora en AUD (obligatorio por requisito legal)
 
   // Campos de contacto
   email        String?
@@ -455,18 +455,18 @@ model JobOffer {
   externalLink String?
 
   // Seguridad y moderación
-  isVerified   Boolean   @default(false)
-  reportCount  Int       @default(0)
+  isVerified  Boolean @default(false)
+  reportCount Int     @default(0)
 
   // Control de tiempo
-  createdAt    DateTime  @default(now())
-  expiresAt    DateTime
-  deletedAt    DateTime? // Para Soft Delete
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  deletedAt DateTime? // Para Soft Delete
 
   // Relación con el usuario autor
-  userId       String
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  reports      Report[]
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reports Report[]
 
   @@index([expiresAt])
   @@index([deletedAt])
@@ -478,21 +478,21 @@ model Event {
   id          String   @id @default(cuid())
   title       String
   description String   @db.Text
-  category    String   // Ej: Concierto, Teatro, Comedia, Fiesta
+  category    String // Ej: Concierto, Teatro, Comedia, Fiesta
   eventDate   DateTime
   location    String
-  imageUrl    String?  // URL de imagen almacenada en Cloudinary
+  imageUrl    String? // URL de imagen almacenada en Cloudinary
   ticketLink  String?
-  ticketPrice Float?   // Precio en AUD; null = gratuito
+  ticketPrice Float? // Precio en AUD; null = gratuito
   isHidden    Boolean  @default(false) // Auto-oculto al superar umbral de reportes
-  ranking     Int      @default(0)     // Home slot 1-10 for paid placement; 0 = organic pool
+  ranking     Int      @default(0) // Home slot 1-10 for paid placement; 0 = organic pool
 
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  reports     Report[]
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reports Report[]
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([eventDate])
   @@index([userId])
@@ -507,22 +507,22 @@ model Event {
 /// presentational metadata is denormalized so favorites keep working even
 /// if the upstream Radio Browser entry disappears.
 model FavoriteStation {
-  id            String   @id @default(cuid())
-  userId        String
-  stationId     String
-  name          String
-  streamUrl     String
-  homepage      String?
-  logoUrl       String?
-  country       String?
-  countryCode   String?
-  language      String?
-  codec         String?
-  bitrate       Int?
-  tags          String[] @default([])
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          String   @id @default(cuid())
+  userId      String
+  stationId   String
+  name        String
+  streamUrl   String
+  homepage    String?
+  logoUrl     String?
+  country     String?
+  countryCode String?
+  language    String?
+  codec       String?
+  bitrate     Int?
+  tags        String[] @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, stationId])
   @@index([userId])
@@ -530,17 +530,17 @@ model FavoriteStation {
 }
 
 model MobileRefreshToken {
-  id            String   @id @default(cuid())
-  tokenHash     String   @unique
-  family        String
-  userId        String
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt     DateTime
-  isRevoked     Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  lastUsedAt    DateTime?
-  userAgent     String?
-  ip            String?
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique
+  family     String
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  isRevoked  Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  userAgent  String?
+  ip         String?
 
   @@index([userId])
   @@index([family])
