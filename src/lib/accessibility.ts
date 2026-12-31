@@ -366,14 +366,3 @@ export const FormAccessibility = {
     ScreenReader.announce(message, 'assertive')
   }
 }
-
-export default {
-  ScreenReader,
-  KeyboardNavigation,
-  ColorContrast,
-  FocusManagement,
-  AriaUtils,
-  MotionPreferences,
-  AccessibleText,
-  FormAccessibility
-}

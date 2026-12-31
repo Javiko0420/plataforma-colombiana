@@ -21,8 +21,6 @@ async function main() {
   const endDate = new Date(now);
   endDate.setHours(23, 59, 59, 999);
 
-  const dateStr = now.toISOString().split('T')[0];
-
   try {
     // 1. Limpieza preventiva: Desactivamos foros viejos para evitar conflictos
     console.log('🧹 Archiving old active forums...');

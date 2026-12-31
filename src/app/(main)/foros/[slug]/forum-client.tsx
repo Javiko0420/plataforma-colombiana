@@ -43,7 +43,6 @@ interface CommentData {
 interface ForumClientProps {
   forumId: string;
   currentUser: UserProfile | null;
-  locale: string;
   translations: Record<string, string>;
   /** Archived/closed forum: read-only (no new posts/comments/likes/reports). */
   readOnly?: boolean;
@@ -52,7 +51,6 @@ interface ForumClientProps {
 export default function ForumClient({
   forumId,
   currentUser,
-  locale: _locale,
   translations: t,
   readOnly = false,
 }: ForumClientProps) {
@@ -71,12 +69,10 @@ export default function ForumClient({
   } | null>(null);
   const [nicknameInput, setNicknameInput] = React.useState('');
 
-  // Load posts
-  React.useEffect(() => {
-    loadPosts();
-  }, [forumId]);
-
-  const loadPosts = async () => {
+  // Depend on the string, not on `t`: the page passes a new object on every
+  // refresh, which would reload the posts each time.
+  const loadErrorMessage = t.error;
+  const loadPosts = React.useCallback(async () => {
     try {
       setLoading(true);
       const response = await fetch(`/api/forums/${forumId}/posts`);
@@ -85,14 +81,19 @@ export default function ForumClient({
       if (data.success) {
         setPosts(data.data);
       } else {
-        setError(data.error || t.error);
+        setError(data.error || loadErrorMessage);
       }
-    } catch (err) {
-      setError(t.error);
+    } catch {
+      setError(loadErrorMessage);
     } finally {
       setLoading(false);
     }
-  };
+  }, [forumId, loadErrorMessage]);
+
+  // Load posts
+  React.useEffect(() => {
+    loadPosts();
+  }, [loadPosts]);
 
   // Load comments for a post
   const loadComments = async (postId: string) => {
@@ -227,7 +228,7 @@ export default function ForumClient({
       } else {
         void notify({ title: data.error || 'Error submitting report' });
       }
-    } catch (err) {
+    } catch {
       void notify({ title: 'Error submitting report' });
     }
   };
@@ -250,7 +251,7 @@ export default function ForumClient({
       } else {
         void notify({ title: data.error || t.nicknameTaken });
       }
-    } catch (err) {
+    } catch {
       void notify({ title: 'Error updating nickname' });
     }
   };

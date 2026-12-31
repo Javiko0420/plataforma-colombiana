@@ -106,7 +106,6 @@ export default async function ForumPage({ params }: ForumPageProps) {
         <ForumClient
           forumId={forum.id}
           currentUser={userProfile}
-          locale={locale}
           readOnly={readOnly}
           translations={{
             readOnlyBanner: t('forums.readOnly.banner'),

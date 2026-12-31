@@ -31,7 +31,7 @@ class AppError extends Error {
 }
 
 class ValidationError extends AppError {
-  constructor(message: string, _details?: unknown) {
+  constructor(message: string) {
     super(message, 400, true, 'VALIDATION_ERROR')
     this.name = 'ValidationError'
   }

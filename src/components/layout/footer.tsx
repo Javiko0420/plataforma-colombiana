@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-import { Globe, Users, Radio, Facebook, Instagram, Mail } from 'lucide-react'
+import { Globe, Facebook, Instagram, Mail } from 'lucide-react'
 
 function TikTokIcon() {
   return (
