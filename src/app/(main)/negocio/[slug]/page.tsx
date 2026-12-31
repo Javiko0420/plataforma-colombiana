@@ -7,7 +7,7 @@ import { BUSINESS_CATEGORIES, categoryLabel } from '@/lib/constants/categories'
 import {
   MapPin, Globe, Phone, Mail, MessageCircle,
   CheckCircle2, ArrowLeft, ImageIcon, Edit, Star,
-  ExternalLink, Instagram,
+  Instagram,
 } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'

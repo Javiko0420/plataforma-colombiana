@@ -43,7 +43,6 @@ interface CommentData {
 interface ForumClientProps {
   forumId: string;
   currentUser: UserProfile | null;
-  locale: string;
   translations: Record<string, string>;
   /** Archived/closed forum: read-only (no new posts/comments/likes/reports). */
   readOnly?: boolean;
@@ -52,7 +51,6 @@ interface ForumClientProps {
 export default function ForumClient({
   forumId,
   currentUser,
-  locale: _locale,
   translations: t,
   readOnly = false,
 }: ForumClientProps) {
@@ -60,7 +58,8 @@ export default function ForumClient({
   const [posts, setPosts] = React.useState<PostWithAuthor[]>([]);
   const { notify } = useDialog();
   const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
+  // `message` is null when the API gave none: the generic text is translated on render.
+  const [error, setError] = React.useState<{ message: string | null } | null>(null);
   const [showNewPost, setShowNewPost] = React.useState(false);
   const [expandedPost, setExpandedPost] = React.useState<string | null>(null);
   const [comments, setComments] = React.useState<Record<string, CommentData[]>>({});
@@ -71,12 +70,8 @@ export default function ForumClient({
   } | null>(null);
   const [nicknameInput, setNicknameInput] = React.useState('');
 
-  // Load posts
-  React.useEffect(() => {
-    loadPosts();
-  }, [forumId]);
-
-  const loadPosts = async () => {
+  // Must not depend on `t`: reloading on a language change would unmount open drafts.
+  const loadPosts = React.useCallback(async () => {
     try {
       setLoading(true);
       const response = await fetch(`/api/forums/${forumId}/posts`);
@@ -84,15 +79,21 @@ export default function ForumClient({
 
       if (data.success) {
         setPosts(data.data);
+        setError(null);
       } else {
-        setError(data.error || t.error);
+        setError({ message: data.error || null });
       }
-    } catch (err) {
-      setError(t.error);
+    } catch {
+      setError({ message: null });
     } finally {
       setLoading(false);
     }
-  };
+  }, [forumId]);
+
+  // Load posts
+  React.useEffect(() => {
+    loadPosts();
+  }, [loadPosts]);
 
   // Load comments for a post
   const loadComments = async (postId: string) => {
@@ -227,7 +228,7 @@ export default function ForumClient({
       } else {
         void notify({ title: data.error || 'Error submitting report' });
       }
-    } catch (err) {
+    } catch {
       void notify({ title: 'Error submitting report' });
     }
   };
@@ -250,7 +251,7 @@ export default function ForumClient({
       } else {
         void notify({ title: data.error || t.nicknameTaken });
       }
-    } catch (err) {
+    } catch {
       void notify({ title: 'Error updating nickname' });
     }
   };
@@ -284,7 +285,7 @@ export default function ForumClient({
     return (
       <div className="text-center py-12">
         <AlertCircle size={48} style={{ color: 'var(--lh-terra)', margin: '0 auto 16px' }} aria-hidden="true" />
-        <p style={{ marginBottom: 16, fontWeight: 500, color: 'var(--lh-terra)' }}>{error}</p>
+        <p style={{ marginBottom: 16, fontWeight: 500, color: 'var(--lh-terra)' }}>{error.message ?? t.error}</p>
         <button onClick={loadPosts} className="lh-btn lh-btn--md lh-btn--primary">
           {t.retry}
         </button>
